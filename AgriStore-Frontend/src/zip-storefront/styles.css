@@ -6475,7 +6475,7 @@ footer {
   gap: 12px;
   margin-bottom: 12px;
 }
-.pest-issue-row > h3 {
+.guide-row-heading h3 {
   color: var(--teal);
   display: flex;
   align-items: center;
@@ -6533,7 +6533,7 @@ footer {
 .pest-issue-row.is-empty {
   align-items: center;
 }
-.pest-issue-row.is-empty > h3 {
+.pest-issue-row.is-empty .guide-row-heading {
   padding: 0;
 }
 .pest-issue-row.is-empty > p {
@@ -7035,13 +7035,13 @@ footer {
   .pest-issue-row {
     display: block;
   }
-  .pest-issue-row > h3 {
+  .guide-row-heading h3 {
     padding: 0 0 8px;
   }
   .pest-issue-row.is-empty {
     display: flex;
   }
-  .pest-issue-row.is-empty > h3 {
+  .pest-issue-row.is-empty .guide-row-heading {
     flex-basis: 70px;
   }
   .pest-solutions-grid {
@@ -7632,4 +7632,15 @@ footer {
     border-radius: 0;
   }
 }
+}
+
+.guide-row-content { display: flex; align-items: center; gap: 3px; flex: 1; min-width: 0; }
+.guide-row-heading { flex: 0 0 70px; }
+.guide-row-heading h3 { flex: none; margin: 0; }
+.guide-row-content > button { flex: 0 0 24px; color: var(--teal); display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.guide-row-content > button:hover:enabled { background: white; }
+.guide-row-content > button:disabled { opacity: .35; cursor: default; }
+@media (max-width: 1100px) {
+  .guide-row-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .guide-row-heading h3 { padding: 0; }
 }

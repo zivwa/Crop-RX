@@ -1872,15 +1872,14 @@ function WishlistPage() {
 }
 function PestPage() {
   const { products, setModal } = useStore();
-  const { pests } = useCatalogue();
+  const { crops, pests, careReady } = useCatalogue();
   return (
     <main className="page-container pest-page pest-explorer-page">
       <Breadcrumb items={["Pest Control"]} />
-      <PestExplorer
+      <PestExplorer crops={crops} records={pests} ready={careReady}
         onAskExpert={() => setModal("expert")}
         getProducts={(crop, issue) => products.filter(({ record }) =>
-          pests.some((pest) => pest.name.toLowerCase() === issue.name.toLowerCase() &&
-            matchesPlacement(record, { section: "pest", crop: crop.name, pest: pest.slug })))}
+          matchesPlacement(record, { section: "pest", crop: crop.slug, pest: issue.slug }))}
         renderProduct={(product) => <ProductCard product={product} vertical />}
       />
       <CropShopSections showFarmingAdvice />
@@ -1951,6 +1950,7 @@ function CropKitPage() {
       <Breadcrumb items={["Crop Kit"]} />
       <CropKitExplorer
         onAskExpert={() => setModal("expert")}
+        records={catalogue.pests}
         crops={catalogue.crops.map(managedKitCrop)}
         ready={catalogue.careReady || catalogue.ready}
         getProducts={(crop, stage) => products.filter((product) => {

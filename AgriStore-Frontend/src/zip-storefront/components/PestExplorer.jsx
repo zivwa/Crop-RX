@@ -1,3 +1,4 @@
+import GuideRow from "./GuideRow";
 import React, { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -10,20 +11,17 @@ import {
   ChevronDown,
   SlidersHorizontal,
 } from "lucide-react";
-import {
-  pestCrops,
-  pestGuides,
-  growthStages,
-  getPestSelection,
-} from "../pest-data";
+import { linkedGuides } from "../crop-kit-data";
+import { resolveMediaUrl } from "../../commerce/services/api";
+import { ResilientImage } from "../../components/ResilientImage";
 
-export default function PestExplorer({ renderProduct, getProducts, onAskExpert }) {
+export default function PestExplorer({ crops, records, ready, renderProduct, getProducts, onAskExpert }) {
   const [params, setParams] = useSearchParams();
-  const { crop, stage, pests, diseases, issueId, issue } =
-    getPestSelection(params);
+  const requested = params.get("crop")?.toLowerCase();
+  const crop = crops.find(c => [c.slug, c.name].some(value => value?.toLowerCase() === requested)) ?? crops[0];
+  const { pests, diseases, issueId, issue } = linkedGuides(crop, records, params.get("issue"));
   const products = issue ? getProducts(crop, issue) : [];
   const cropPicker = useRef(null);
-  const hasGuides = crop.pests.length + crop.diseases.length > 0;
   useEffect(() => {
     const picker = cropPicker.current;
     const selected = picker?.querySelector('[aria-pressed="true"]');
@@ -36,59 +34,13 @@ export default function PestExplorer({ renderProduct, getProducts, onAskExpert }
       picker.scrollLeft =
         left - (picker.clientWidth - selected.offsetWidth) / 2;
     }
-  }, [crop.name]);
+  }, [crop?.id]);
+  if (!crop) return <p role="status">{ready ? "No crops are available yet." : "Loading crops…"}</p>;
   function update(changes) {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(changes))
       value ? next.set(key, value) : next.delete(key);
     setParams(next, { preventScrollReset: true });
-  }
-  function issueRow(ids, disease = false) {
-    return (
-      <div className={`pest-issue-row ${ids.length ? "" : "is-empty"}`}>
-        <h3>
-          {disease ? <Leaf size={17} /> : <Bug size={17} />}
-          {disease ? "Diseases" : "Pests"}
-        </h3>
-        {ids.length ? (
-          <div
-            className="pest-issue-options"
-            role="group"
-            aria-label={disease ? "Choose a disease" : "Choose a pest"}
-          >
-            {ids.map((id) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={id === issueId}
-                className={`pest-issue-option ${id === issueId ? "is-selected" : ""}`}
-                onClick={() => update({ issue: id })}
-              >
-                <img
-                  src={pestGuides[id].image}
-                  alt={pestGuides[id].name}
-                  loading="lazy"
-                />
-                {id === issueId && (
-                  <span className="pest-check">
-                    <Check size={12} strokeWidth={3} />
-                  </span>
-                )}
-                <span>{pestGuides[id].name}</span>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p>
-            {disease
-              ? "No disease guides available for this selection yet."
-              : hasGuides
-                ? "No pest guides for this growth stage. Try All stages."
-                : "Pest guides for this crop are coming soon."}
-          </p>
-        )}
-      </div>
-    );
   }
   return (
     <>
@@ -112,21 +64,21 @@ export default function PestExplorer({ renderProduct, getProducts, onAskExpert }
           role="group"
           aria-label="Choose your crop"
         >
-          {pestCrops.map((c) => (
+          {crops.map((c) => (
             <button
               type="button"
-              key={c.name}
-              aria-pressed={crop.name === c.name}
-              className={`pest-crop-option ${crop.name === c.name ? "is-selected" : ""}`}
-              onClick={() => update({ crop: c.name, issue: null, stage: null })}
+              key={c.id}
+              aria-pressed={crop.id === c.id}
+              className={`pest-crop-option ${crop.id === c.id ? "is-selected" : ""}`}
+              onClick={() => update({ crop: c.slug, issue: null, stage: null })}
             >
-              <img src={c.image} alt="" />
-              {crop.name === c.name && (
+              <ResilientImage src={resolveMediaUrl(c.imageUrl)} alt="" />
+              {crop.id === c.id && (
                 <span className="pest-check">
                   <Check size={12} strokeWidth={3} />
                 </span>
               )}
-              <span>{c.label}</span>
+              <span>{c.name}</span>
             </button>
           ))}
         </div>
@@ -136,27 +88,10 @@ export default function PestExplorer({ renderProduct, getProducts, onAskExpert }
               <h2>
                 Explore pests & diseases <span>({crop.name})</span>
               </h2>
-              <label htmlFor="pest-growth-stage">
-                <SlidersHorizontal size={15} />
-                <span>Growth stage</span>
-                <span className="pest-select-wrap">
-                  <select
-                    id="pest-growth-stage"
-                    value={stage}
-                    onChange={(e) =>
-                      update({ stage: e.target.value, issue: null })
-                    }
-                  >
-                    {growthStages.map((s) => (
-                      <option key={s}>{s}</option>
-                    ))}
-                  </select>
-                  <ChevronDown size={14} />
-                </span>
-              </label>
+
             </div>
-            {issueRow(pests)}
-            {issueRow(diseases, true)}
+            <GuideRow key={`pests-${crop.id}`} records={pests} selected={issueId} onSelect={id => update({ issue: id })} />
+            <GuideRow key={`diseases-${crop.id}`} disease records={diseases} selected={issueId} onSelect={id => update({ issue: id })} />
           </div>
           <aside
             className="pest-detail"
@@ -171,64 +106,41 @@ export default function PestExplorer({ renderProduct, getProducts, onAskExpert }
                     <Check size={12} />
                     Selected
                   </span>
-                  <img
-                    src={issue.image}
+                  <ResilientImage
+                    src={resolveMediaUrl(issue.imageUrl)}
                     alt={`${issue.name} reference photograph`}
                   />
                 </div>
                 <div className="pest-detail-body">
                   <span className="pest-detail-kind">
-                    {issue.disease ? "Disease" : "Pest"} guide · {crop.name}
+                    {issue.kind === "disease" ? "Disease" : "Pest"} guide · {crop.name}
                   </span>
                   <h2>{issue.name}</h2>
                   <dl>
                     <div>
                       <dt>
                         <ScanSearch size={16} />
-                        Affected plant part
+                        Description
                       </dt>
-                      <dd>{issue.part}</dd>
+                      <dd>{issue.description || "No description provided."}</dd>
                     </div>
                     <div>
                       <dt>
                         <Bug size={16} />
                         Signs to look for
                       </dt>
-                      <dd>{issue.symptoms}</dd>
+                      <dd>{issue.symptoms || "No symptoms provided."}</dd>
                     </div>
-                    <div>
-                      <dt>
-                        <Leaf size={16} />
-                        What to check next
-                      </dt>
-                      <dd>{issue.check}</dd>
-                    </div>
+
                   </dl>
                 </div>
               </>
             ) : (
               <div className="pest-detail-empty">
                 <Sprout size={35} />
-                <h2>
-                  {hasGuides
-                    ? "No guide for this stage yet"
-                    : `${crop.name} guides coming soon`}
-                </h2>
-                <p>
-                  {hasGuides
-                    ? `Choose All stages to explore the available guides for ${crop.name}.`
-                    : "Talk to an agri expert about the signs you see in your crop."}
-                </p>
-                <button
-                  type="button"
-                  className="outline-button"
-                  onClick={() =>
-                    hasGuides
-                      ? update({ stage: null, issue: null })
-                      : onAskExpert()
-                  }
-                >
-                  {hasGuides ? "Show all stages" : "Ask an Expert"}
+                <h2>No guides listed for {crop.name} yet</h2>
+                <button type="button" className="outline-button" onClick={onAskExpert}>
+                  <Headphones size={17} /> Ask an Expert
                 </button>
               </div>
             )}

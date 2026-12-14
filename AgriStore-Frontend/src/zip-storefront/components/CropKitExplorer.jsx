@@ -1,3 +1,4 @@
+import GuideRow from "./GuideRow";
 import React, { useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -11,9 +12,10 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { ResilientImage } from "../../components/ResilientImage";
-import { kitGuides, getKitSelection } from "../crop-kit-data";
+import { resolveMediaUrl } from "../../commerce/services/api";
+import { getKitSelection } from "../crop-kit-data";
 
-export default function CropKitExplorer({ crops, ready, renderProduct, getProducts, onAskExpert }) {
+export default function CropKitExplorer({ crops, records, ready, renderProduct, getProducts, onAskExpert }) {
   const [params, setParams] = useSearchParams();
   const {
     crop,
@@ -23,7 +25,7 @@ export default function CropKitExplorer({ crops, ready, renderProduct, getProduc
     diseases,
     issueId,
     issue,
-  } = getKitSelection(params, crops);
+  } = getKitSelection(params, crops, records);
   const products = currentStage ? getProducts(crop, currentStage) : [];
   const timeline = useRef(null);
   useEffect(() => {
@@ -46,49 +48,6 @@ export default function CropKitExplorer({ crops, ready, renderProduct, getProduc
     for (const [key, value] of Object.entries(changes))
       value ? next.set(key, value) : next.delete(key);
     setParams(next, { preventScrollReset: true });
-  }
-  function guides(ids, disease = false) {
-    return (
-      <div className={`pest-issue-row ${ids.length ? "" : "is-empty"}`}>
-        <h3>
-          {disease ? <Leaf size={17} /> : <Bug size={17} />}
-          {disease ? "Diseases" : "Pests"}
-        </h3>
-        {ids.length ? (
-          <div
-            className="pest-issue-options"
-            role="group"
-            aria-label={disease ? "Choose a disease" : "Choose a pest"}
-          >
-            {ids.map((id) => (
-              <button
-                type="button"
-                key={id}
-                className={`pest-issue-option ${issueId === id ? "is-selected" : ""}`}
-                aria-pressed={issueId === id}
-                onClick={() => update({ issue: id })}
-              >
-                <img
-                  src={kitGuides[id].image}
-                  alt={kitGuides[id].name}
-                  loading="lazy"
-                />
-                {issueId === id && (
-                  <span className="pest-check">
-                    <Check size={12} />
-                  </span>
-                )}
-                <span>{kitGuides[id].name}</span>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p>
-            No {disease ? "disease" : "pest"} guides listed for this stage yet.
-          </p>
-        )}
-      </div>
-    );
   }
   return (
     <>
@@ -165,9 +124,10 @@ export default function CropKitExplorer({ crops, ready, renderProduct, getProduc
         Illustrative days after sowing. Timing varies by variety and growing
         conditions.
       </p>
+      </>}
       <section
         className="crop-kit-guides panel"
-        aria-label="Stage pest and disease guides"
+        aria-label="Crop pest and disease guides"
       >
         <div className="pest-explorer-layout">
           <div className="pest-explorer-main">
@@ -175,12 +135,12 @@ export default function CropKitExplorer({ crops, ready, renderProduct, getProduc
               <h2>
                 Explore pests & diseases <span>({crop.name})</span>
               </h2>
-              <span className="crop-kit-stage-badge">{currentStage.name}</span>
+
             </div>
-            {guides(pests)}
-            {guides(diseases, true)}
+            <GuideRow key={`pests-${crop.id}`} records={pests} selected={issueId} onSelect={id => update({ issue: id })} />
+            <GuideRow key={`diseases-${crop.id}`} disease records={diseases} selected={issueId} onSelect={id => update({ issue: id })} />
           </div>
-          <aside className="pest-detail" aria-label="Selected growth stage" aria-live="polite">
+          {currentStage && <aside className="pest-detail" aria-label="Selected growth stage" aria-live="polite">
             {currentStage.image && <div className="pest-detail-photo"><ResilientImage src={currentStage.image} alt={currentStage.name} /></div>}
             <div className="pest-detail-body">
               <span className="crop-kit-stage-badge">{crop.name} · Stage {index + 1} of {crop.stages.length}</span>
@@ -188,10 +148,10 @@ export default function CropKitExplorer({ crops, ready, renderProduct, getProduc
               {currentStage.days && <p>{currentStage.days} after sowing</p>}
               {currentStage.description && <p>{currentStage.description}</p>}
             </div>
-          </aside>
+          </aside>}
         </div>
       </section>
-      <section
+      {currentStage && <section
         className={`crop-kit-products ${products.length ? "panel" : "crop-kit-products-empty"}`}
         aria-labelledby="crop-kit-products-title"
       >
@@ -222,8 +182,7 @@ export default function CropKitExplorer({ crops, ready, renderProduct, getProduc
             ))}
           </div>
         )}
-      </section>
-      </>}
+      </section>}
     </>
   );
 }
