@@ -37,7 +37,7 @@ public class LocalStore {
   if(firebaseMode&&catalog.firestoreMode())throw new IllegalStateException("Set CATALOG_SOURCE=local; matched commerce data is persisted through CloudPersistence");
   seedProducts=catalog.products(true);seedCategories=catalog.categories(true);
   data=cloud!=null?Objects.requireNonNullElseGet(cloud.load(),LinkedHashMap::new):(Files.exists(file)?mapper.readValue(file.toFile(),new TypeReference<Map<String,Object>>(){}):new LinkedHashMap<>());
-  for(String key:List.of("users","addresses","carts","orders","contacts","settings","checkoutKeys","crops","pests","coupons")) data.computeIfAbsent(key,k->new LinkedHashMap<String,Object>());
+  for(String key:List.of("users","addresses","carts","orders","contacts","settings","checkoutKeys","crops","pests","brands","coupons")) data.computeIfAbsent(key,k->new LinkedHashMap<String,Object>());
   boolean newStorefront = seedStorefront && !firebaseMode && !data.containsKey("products");
   if (newStorefront) {
    try (var input = LocalStore.class.getResourceAsStream("/storefront-catalogue.json")) {
@@ -104,7 +104,7 @@ public class LocalStore {
  public synchronized void save(){try{data.put("products",catalog.products(true));data.put("categories",catalog.categories(true));if(cloud!=null){try{cloud.save(data);}catch(ResponseStatusException e){replaceCloudState(cloud.load());throw e;}return;}Files.createDirectories(file.getParent());Path temp=file.resolveSibling(file.getFileName()+".tmp");mapper.writerWithDefaultPrettyPrinter().writeValue(temp.toFile(),data);try{Files.move(temp,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}catch(AtomicMoveNotSupportedException e){Files.move(temp,file,StandardCopyOption.REPLACE_EXISTING);}}catch(ResponseStatusException e){throw e;}catch(Exception e){throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,"Unable to save store data",e);}}
  private void replaceCloudState(Map<String,Object> state){
   data.clear();data.putAll(state);
-  for(String key:List.of("users","addresses","carts","orders","contacts","settings","checkoutKeys","crops","pests"))data.computeIfAbsent(key,k->new LinkedHashMap<String,Object>());
+  for(String key:List.of("users","addresses","carts","orders","contacts","settings","checkoutKeys","crops","pests","brands"))data.computeIfAbsent(key,k->new LinkedHashMap<String,Object>());
   List<Models.Category> categories=state.get("categories") instanceof List<?> rows?rows.stream().map(row->mapper.convertValue(row,Models.Category.class)).toList():seedCategories;
   List<Models.Product> products=state.get("products") instanceof List<?> rows?rows.stream().map(row->mapper.convertValue(row,Models.Product.class)).toList():seedProducts;
   List<Models.Product> retained=products.stream().filter(product->!demoProduct(product)).toList();

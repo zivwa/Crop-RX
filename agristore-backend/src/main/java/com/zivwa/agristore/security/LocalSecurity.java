@@ -29,7 +29,7 @@ public class LocalSecurity {
    .authorizeHttpRequests(a->a
     .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
     .requestMatchers(org.springframework.http.HttpMethod.OPTIONS,"/**").permitAll()
-    .requestMatchers(org.springframework.http.HttpMethod.GET,"/api/v1/health","/api/v1/products","/api/v1/products/**","/api/v1/categories","/api/v1/crops","/api/v1/crops/**","/api/v1/pests","/api/v1/pests/**","/api/v1/media/**","/api/v1/deal-slides","/api/v1/home-banners","/api/v1/store").permitAll()
+    .requestMatchers(org.springframework.http.HttpMethod.GET,"/api/v1/health","/api/v1/products","/api/v1/products/**","/api/v1/categories","/api/v1/crops","/api/v1/crops/**","/api/v1/pests","/api/v1/pests/**","/api/v1/media/**","/api/v1/brands","/api/v1/deal-slides","/api/v1/home-banners","/api/v1/store").permitAll()
     .requestMatchers(org.springframework.http.HttpMethod.POST,"/api/v1/auth/login","/api/v1/auth/register","/api/v1/contact").permitAll()
     .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
     .requestMatchers("/api","/api/**").authenticated()

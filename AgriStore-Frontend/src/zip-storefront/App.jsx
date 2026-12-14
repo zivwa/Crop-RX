@@ -4,12 +4,15 @@ import { guestCart, setGuestCart } from "../commerce/services/commerce";
 import { matchesCategory, matchesStage } from "../lib/catalogue";
 import { matchesPlacement } from "../lib/placement";
 import { useCatalogue } from "../context/Catalogue";
+import { farmingInputs } from "../data/farming-inputs";
 import "./styles.css";
+import "./crop-rx-refresh.css";
 import React, {
   createContext,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -62,19 +65,15 @@ import {
   LogOut,
 } from "lucide-react";
 import HeroCarousel from "./components/HeroCarousel";
+import ProductGallery from "./components/ProductGallery";
 import PestExplorer from "./components/PestExplorer";
 import { managedKitCrop } from "./crop-kit-data";
 import CropKitExplorer from "./components/CropKitExplorer";
 import FarmingAdviceBanner from "./components/FarmingAdviceBanner";
 import photoCredits from "../../public/storefront-assets/pests/sources.json";
-import {
-  asset,
-  categories,
-  homeCategories,
-  brands,
-  crops,
-  money,
-} from "./data";
+import { asset, homeCategories as artwork, money } from "./data";
+import { resolveMediaUrl } from "../commerce/services/api";
+import { ResilientImage } from "../components/ResilientImage";
 
 const Store = createContext(null);
 const useStore = () => useContext(Store);
@@ -100,18 +99,32 @@ function StoreProvider({ children }) {
       overview: record.description,
       details: record.details,
       record,
+      categoryNames: catalogue.categories.filter(c => record.categoryIds?.includes(c.id)).map(c => c.name),
       size: product.pack,
       crop: product.crop.join(", "),
       crops: product.crop,
       discount: product.mrp > product.price ? Math.round(100 * (1 - product.price / product.mrp)) : 0,
     };
   });
+  const categories = catalogue.categories.filter(c => c.active !== false).map(c => {
+    const slug = c.slug || c.id;
+    const art = artwork.find(item => item.slug === (slug === "nutrients" ? "nutrition" : slug));
+    const image = art?.image || products.find(p => p.record.categoryIds?.includes(c.id))?.image || asset("logo-leaf");
+    return { ...c, slug, image, navIcon: art?.navIcon || image, to: "/category/" + encodeURIComponent(slug) };
+  });
   const byId = (key) => {
     const [id, sku] = key.split("::");
     const product = products.find(item => item.id === id);
     if (!product || !sku) return product;
     const variant = product.record.variants?.find(item => item.sku === sku);
-    return variant && { ...product, size: variant.packSize, price: variant.pricePaise / 100 };
+    return variant && {
+      ...product,
+      size: variant.packSize,
+      price: variant.pricePaise / 100,
+      mrp: variant.mrpPaise / 100,
+      discount: variant.mrpPaise > variant.pricePaise
+        ? Math.round(100 * (1 - variant.pricePaise / variant.mrpPaise)) : 0,
+    };
   };
   const [savedCart, setCart] = useState(() => guestCart().map(({ product, quantity }) => ({ id: product.id, qty: quantity })));
   useEffect(() => {
@@ -182,6 +195,7 @@ function StoreProvider({ children }) {
     <Store.Provider
       value={{
         products,
+        categories,
         catalogueReady: catalogue.ready,
         byId,
         cart,
@@ -218,17 +232,21 @@ function StoreProvider({ children }) {
 }
 function Logo({ footer = false }) {
   return (
-    <Link className="logo" to="/" aria-label="AgriStore home">
-      <img src={asset(footer ? "footer-leaf" : "logo-leaf")} alt="" />
-      <span>
-        Agri<span className="logo-store">Store</span>
-        <small>Better Inputs. Higher Yields.</small>
-      </span>
+    <Link className={`logo croprx-logo${footer ? " croprx-logo-footer" : ""}`} to="/" aria-label="CropRx home">
+      {footer ? (
+        <span className="footer-logo-mark">
+          <img src={asset("croprx-logo")} width="300" height="84" alt="CropRx" />
+          <img className="footer-logo-accent" src={asset("croprx-logo")} width="300" height="84" alt="" aria-hidden="true" />
+        </span>
+      ) : (
+        <img src={asset("croprx-logo")} width="300" height="84" alt="CropRx" />
+      )}
+      <small>Better Inputs. Higher Yields.</small>
     </Link>
   );
 }
 function Header() {
-  const { cart, wishlist, address, user, setModal } = useStore();
+  const { categories, cart, wishlist, address, user, setModal } = useStore();
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
   const navigate = useNavigate();
@@ -254,16 +272,6 @@ function Header() {
             <LockKeyhole />
             Secure Payments
           </span>
-        </div>
-        <div className="top-advice">
-          <Sprout />
-          <span>Need Crop Advice?</span>
-          <button onClick={() => setModal("expert")}>
-            Talk to Our Agri Expert
-          </button>
-          <a href="tel:+918951841657">
-            <Phone /> +91 8951841657
-          </a>
         </div>
       </div>
       <div className="main-header">
@@ -339,7 +347,7 @@ function Header() {
         className={`category-nav ${menu ? "is-open" : ""}`}
         aria-label="Shop categories"
       >
-        {homeCategories.map((c) => (
+        {categories.map((c) => (
           <Link key={c.slug} to={c.to}>
             <img src={c.navIcon} alt="" />
             <span>{c.name}</span>
@@ -457,7 +465,6 @@ function ProductCard({ product: p, vertical = false, promotion }) {
         >
           {selected.name}
         </Link>
-        <p className="reference-card-brand">{selected.brand}</p>
         <div className="reference-card-price">
           <strong>{money(selected.price)}</strong>
           {selected.mrp > selected.price && <del>{money(selected.mrp)}</del>}
@@ -493,19 +500,21 @@ const offerCollections = {
   "Deals of the Day": "deals-of-the-day",
   "Best Selling": "best-selling",
   Trending: "trending",
+  "Season-wise": "season-wise",
+  "Most Sold": "most-sold",
 };
 function productsInCollection(products, title) {
   const offer = offerCollections[title];
   return products.filter((product) => {
     if (offer) return product.record.offerSections?.includes(offer);
-    if (title === "Pesticides") return matchesCategory(product, "Crop Protection");
     if (title === "Organic and Natural Farming Kit") return product.record.mainSection === "organic";
-    return matchesCategory(product, title);
+    return matchesCatalogCategory(product, title);
   });
 }
 function ProductSection({ title, items, to }) {
-  const { products, byId } = useStore();
+  const { categories, products, byId } = useStore();
   items = (items ?? productsInCollection(products, title).map(({ id }) => id)).filter(byId);
+  if (!items.length) return null;
   let category =
     title === "Deals of the Day"
       ? ""
@@ -524,26 +533,53 @@ function ProductSection({ title, items, to }) {
       </SectionTitle>
       <div className="six-products">
         {items.map((id, i) => (
-          <ProductCard key={id + i} product={byId(id)} promotion={title === "Deals of the Day" && i === 1 ? "Limited Time Sale" : undefined} />
+          <ProductCard key={id + i} product={byId(id)} />
         ))}
       </div>
     </section>
   );
 }
-function BrandSection({ title = "Top Agricultural Brands", compact = false }) {
+function OrganicInputsSection() {
+  const { products } = useStore();
+  const items = productsInCollection(products, "Organic and Natural Farming Kit");
+  if (!items.length) return null;
+  const topics = farmingInputs.filter(topic => items.some(product => product.farmingInput === topic.id));
+  return (
+    <section className="product-section organic-inputs-feature" aria-label="Organic and Natural Farming Kit">
+      <SectionTitle to="/category/organic-inputs">Organic and Natural Farming Kit</SectionTitle>
+      <div className="organic-input-tiles">
+        {topics.map(({ id, label }) => (
+          <Link key={id} to={`/category/organic-inputs?farmingInput=${id}`}>
+            <img src={`/assets/farming-${id}.webp`} alt="" width="744" height="496" loading="lazy" />
+            <span><strong>{label}</strong><ArrowRight size={17} aria-hidden="true" /></span>
+          </Link>
+        ))}
+      </div>
+      {items.length > 0 && (
+        <div className="six-products">
+          {items.map(product => <ProductCard key={product.id} product={product} />)}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function BrandSection({ title = "Top Agricultural Brands", compact = false, placement = "top" }) {
+  const brands = useCatalogue().brands.filter(b => (b.placements ?? ["top"]).includes(placement));
+  if (!brands.length) return null;
   return (
     <section className={`brand-section ${compact ? "compact" : ""}`}>
       <SectionTitle to="/brands" link="View All Brands">
         {title}
       </SectionTitle>
       <div className={`brand-grid ${compact ? "seven-brands" : ""}`}>
-        {(compact ? brands.slice(0, 7) : brands).map((b) => (
+        {brands.map((b) => (
           <Link
-            key={b.slug}
+            key={b.name}
             to={`/products?brand=${encodeURIComponent(b.name)}`}
             title={`Shop ${b.name}`}
           >
-            <img loading="lazy" src={b.logo} alt={b.name} />
+            {b.imageUrl ? <ResilientImage src={resolveMediaUrl(b.imageUrl)} alt={b.name} /> : b.name}
           </Link>
         ))}
       </div>
@@ -575,7 +611,7 @@ function TrustStrip() {
         [
           Award,
           <>
-            Trusted by<small>Lakhs of Farmers</small>
+            Crop Care<small>Guidance</small>
           </>,
         ],
         [
@@ -596,39 +632,35 @@ function TrustStrip() {
 function AdviceBanners() {
   const { setModal } = useStore();
   return (
-    <div className="advice-banners">
-      <button
-        onClick={() => setModal("expert")}
-        aria-label="Get expert crop advice"
-      >
-        <img
-          src={asset("expert-banner")}
-          alt="Get Expert Crop Advice. Personalized guidance on fertilizers, crop protection, and nutrient management. Talk to an Expert."
-        />
+    <div className="advice-banners croprx-campaigns">
+      <button className="farm-campaign" onClick={() => setModal("expert")} aria-label="Get crop care guidance">
+        <img src={asset("croprx-growing")} alt="Farmer holding a healthy young plant and rich soil in a thriving vegetable field" loading="lazy" />
+        <span className="campaign-copy">
+          <strong>Good care.<br />Better growth.</strong>
+          <span>Crop nutrition, protection and care for every stage.</span>
+          <span className="campaign-action">Explore crop guidance <ArrowRight size={17} /></span>
+        </span>
       </button>
-      <button
-        onClick={() => setModal("app")}
-        aria-label="Get the AgriStore app"
-      >
-        <img
-          src={asset("app-banner")}
-          alt="Get the AgriStore App. Shop farm inputs, track orders, get crop alerts and expert tips on the go."
-        />
+      <button className="app-campaign" onClick={() => setModal("app")} aria-label="Explore the CropRx app">
+        <img src={asset("croprx-app")} alt="CropRx app on a phone beside green agricultural fields" loading="lazy" />
+        <span className="campaign-copy">
+          <span className="campaign-wordmark"><img src={asset("croprx-logo")} alt="CropRx" /></span>
+          <strong>Your farm.<br />In your pocket.</strong>
+          <span>Shop inputs and follow your crop’s journey.</span>
+          <span className="campaign-action">Explore the app <ArrowRight size={17} /></span>
+        </span>
       </button>
     </div>
   );
 }
 function Footer() {
-  const { setModal, setToast } = useStore();
+  const { categories, setModal, setToast } = useStore();
+  const { settings } = useCatalogue();
   const columns = [
     [
       "Shop",
       "All Products",
-      "Seeds",
-      "Fertilizers",
-      "Pesticides",
-      "Fungicides",
-      "Herbicides",
+      ...categories.slice(0, 5).map(category => category.name),
     ],
     [
       "Solutions",
@@ -636,14 +668,11 @@ function Footer() {
       "By Crop",
       "By Season",
       "Crop Nutrition",
-      "Farm Tools",
-      "Irrigation",
     ],
     [
       "Support",
       "Help Center / FAQs",
       "Order Tracking",
-      "Returns & Refunds",
       "Shipping & Delivery",
       "Contact Us",
     ],
@@ -666,25 +695,32 @@ function Footer() {
             <br />
             pesticides, crop nutrition and complete farm inputs.
             <br />
-            Grow better, with AgriStore.
+            Grow better, with CropRx.
           </p>
         </div>
         {columns.map((col) => (
           <div className="footer-column" key={col[0]}>
             <h3>{col[0]}</h3>
             {col.slice(1).map((t) => {
-              const c = categories.find((c) => c.name === t);
+              const c = categories.find(c => c.name === t);
+              const destinations = {
+                "Crop Kits": "/crop-kit",
+                "By Season": "/offers?season=current",
+                "Crop Nutrition": "/products?collection=Crop%20Nutrition",
+                "Order Tracking": "/my-orders",
+                "Contact Us": "/support",
+              };
               return (
                 <Link
                   key={t}
                   to={
-                    c
+                    destinations[t] ?? (c
                       ? `/category/${c.slug}`
                       : t === "All Products"
                         ? "/products"
                         : t === "By Crop"
                           ? "/crops"
-                          : `/information/${t.toLowerCase().replaceAll(" ", "-").replaceAll("/", "")}`
+                          : `/information/${t.toLowerCase().replaceAll(" ", "-").replaceAll("/", "")}`)
                   }
                 >
                   {t}
@@ -704,7 +740,7 @@ function Footer() {
               <button
                 key={slug}
                 onClick={() =>
-                  setToast("AgriStore social channels are coming soon")
+                  setToast("CropRx social channels are coming soon")
                 }
                 aria-label={name}
               >
@@ -715,7 +751,7 @@ function Footer() {
         </div>
       </div>
       <div className="footer-bottom">
-        © 2026 AgriStore. All Rights Reserved.<span>|</span>
+        © {new Date().getFullYear()} {settings.storeName || "CropRx"}. All Rights Reserved.<span>|</span>
         <Link to="/information/privacy-policy">Privacy Policy</Link>
         <span>|</span>
         <Link to="/information/terms-&-conditions">Terms & Conditions</Link>
@@ -729,35 +765,50 @@ function Footer() {
   );
 }
 function HomePage() {
-  const { products } = useStore();
+  const { settings, ready, loadFailed } = useCatalogue();
+  const slides = Object.entries(settings.dealSlides ?? {}).filter(([, slide]) => slide?.imageUrl);
+  const { categories, products } = useStore();
   return (
     <main className="page-container home-page">
-      <HeroCarousel />
+      <HeroCarousel banners={settings.homeBanners} />
+      {loadFailed && !ready && <p role="alert">Unable to reach the catalogue. Retrying automatically…</p>}
       <section className="category-section">
         <SectionTitle to="/products" link="View All Categories">
           Shop by Category
         </SectionTitle>
         <div className="shop-category-grid">
-          {homeCategories.map((c) => (
+          {categories.map((c) => (
             <Link key={c.slug} to={c.to}>
               <img
                 src={c.image}
-                alt={c.slug === "seeds" ? "Cotton and chilli seed packets" : ""}
+                alt=""
               />
               <strong>{c.name}</strong>
             </Link>
           ))}
         </div>
       </section>
+      {slides.length > 0 && (
+        <section className="deal-media" aria-label="Deals of the Day">
+          {slides.map(([slot, slide]) => (
+            <Link key={slot} to="/offers" aria-label={`View deals, slide ${slot}`}>
+              <picture>
+                {slide.posterUrl && <source media="(prefers-reduced-motion: reduce)" srcSet={resolveMediaUrl(slide.posterUrl)} />}
+                <img src={resolveMediaUrl(slide.imageUrl)} alt="" loading="lazy" />
+              </picture>
+            </Link>
+          ))}
+        </section>
+      )}
       <ProductSection title="Deals of the Day" />
       <PestBanner />
       <CropKitBanner />
       <CropSection />
       <ProductSection title="Seeds" />
-      <BrandSection title="Seeds Brands" compact />
-      <ProductSection title="Organic and Natural Farming Kit" />
+      <BrandSection title="Seeds Brands" placement="seeds" compact />
+      <OrganicInputsSection />
       <ProductSection title="Pesticides" />
-      <BrandSection title="Pesticides Brands" compact />
+      <BrandSection title="Pesticides Brands" placement="pesticides" compact />
       {[
         "Fertilizers",
         "Crop Nutrition",
@@ -769,6 +820,9 @@ function HomePage() {
           {t === "Growth Promoters" && <GrowthPromoterBanner />}
           <ProductSection title={t} />
         </React.Fragment>
+      ))}
+      {["Best Selling", "Trending", "Season-wise", "Most Sold"].map(title => (
+        <ProductSection key={title} title={title} />
       ))}
       <BrandSection />
       <TrustStrip />
@@ -813,6 +867,7 @@ function GrowthPromoterBanner() {
   );
 }
 function PestBanner() {
+  const { crops } = useCatalogue();
   return (
     <section className="pest-section">
       <Link
@@ -822,7 +877,7 @@ function PestBanner() {
       >
         <img
           src={asset("pest-banner")}
-          alt="Pest Control for your crops. Choose a crop to compare signs of pests and disease in the field. Cotton pests, Chilli pests and Paddy pests."
+          alt="Pest Control for your crops. Choose a crop to compare signs of pests and disease in the field. "
         />
       </Link>
       <div className="mobile-pest-banner">
@@ -840,11 +895,12 @@ function PestBanner() {
           </Link>
         </div>
         <div className="pest-banner-photos">
-          {["Cotton", "Chilli", "Paddy"].map((c) => (
-            <Link key={c} to={`/pest-control?crop=${c}`}>
-              <img src={asset(c.toLowerCase() + "-crop")} alt={`${c} crop`} />
+          {crops.filter(c => c.imageUrl).slice(0, 3).map(c => (
+            <Link key={c.id} to={`/pest-control?crop=${encodeURIComponent(c.slug)}`}>
+              <img src={resolveMediaUrl(c.imageUrl)} alt="" />
               <span>
-                {c} pests <ArrowRight size={11} />
+                {c.name} pests <ArrowRight size={11} />
+
               </span>
             </Link>
           ))}
@@ -864,9 +920,9 @@ function CropKitBanner() {
         <div className="crop-kit-promo-copy">
           <h2>CROP KIT</h2>
           <p>
-            Weekly crop-wise
+            Crop-stage-wise care
             <br />
-            care recommendations
+            from sowing to harvest
           </p>
         </div>
         <img
@@ -881,6 +937,8 @@ function CropKitBanner() {
 }
 
 function CropSection({ full = false }) {
+  const { crops } = useCatalogue();
+  if (!crops.length) return null;
   return (
     <section className="crop-section">
       <SectionTitle to={full ? null : "/crops"} link="View All Crops">
@@ -888,16 +946,10 @@ function CropSection({ full = false }) {
       </SectionTitle>
       <div className="crop-grid">
         {crops.map((c) => (
-          <Link
-            key={c}
-            to={`/crop-kit?crop=${encodeURIComponent(c === "Paddy" ? "Rice" : c)}`}
-          >
-            <img
-              loading="lazy"
-              src={asset(c.toLowerCase() + "-crop")}
-              alt={`${c} crop`}
-            />
-            <strong>{c}</strong>
+          <Link key={c.id} to={`/crop-kit?crop=${encodeURIComponent(c.slug)}`}>
+            <ResilientImage loading="lazy" src={resolveMediaUrl(c.imageUrl)} alt="" />
+            <strong>{c.name}</strong>
+
           </Link>
         ))}
       </div>
@@ -905,33 +957,45 @@ function CropSection({ full = false }) {
   );
 }
 
+function titleFromSlug(slug) {
+  return slug.split("-").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+}
+
 function matchesCatalogCategory(product, name) {
+  if (product.categoryNames.includes(name)) return true;
   if (name === "Pesticides") return matchesCategory(product, "Crop Protection");
   if (name === "Organic Inputs") return product.record.mainSection === "organic" || matchesCategory(product, name);
   return matchesCategory(product, name);
 }
 
 function CatalogPage() {
-  const { products, catalogueReady } = useStore();
+  const { categories, products, catalogueReady } = useStore();
   const navigate = useNavigate();
   const { slug } = useParams();
   const [params, setParams] = useSearchParams();
   const [selected, setSelected] = useState([]);
-  const [subtype, setSubtype] = useState("All Fertilizers");
+  const { crops, loadFailed } = useCatalogue();
+  const { pathname } = useLocation();
   const [brand, setBrand] = useState(
     params.get("brand") ? [params.get("brand")] : [],
   );
-  const [maxPrice, setMaxPrice] = useState(50000);
+  const ceiling = Math.max(1, ...products.map(p => p.price));
+  const [priceLimit, setMaxPrice] = useState(null);
+  const maxPrice = priceLimit ?? ceiling;
   const [sort, setSort] = useState("popular");
   const [view, setView] = useState("grid");
   const [brandQuery, setBrandQuery] = useState("");
   const [showAllBrands, setShowAllBrands] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [page, setPage] = useState(1);
+  const [visibleCount, setVisibleCount] = useState(10);
+  const loadMoreRef = useRef(null);
   const category = categories.find((c) => c.slug === slug);
   const q = params.get("q") || "";
   const crop = params.get("crop");
-  const collection = params.get("collection");
+  const collection = params.get("collection") || (pathname === "/offers"
+    ? params.has("season") ? "Season-wise" : "Deals of the Day"
+    : pathname === "/crop-kits" ? "Crop Kits" : null);
+  const farmingInput = farmingInputs.find(({ id }) => id === params.get("farmingInput"));
   const [expanded, setExpanded] = useState({
     Categories: true,
     Brand: true,
@@ -941,49 +1005,28 @@ function CatalogPage() {
   });
   useEffect(() => {
     setSelected([]);
-    setSubtype("All Fertilizers");
+
     setBrand(params.get("brand") ? [params.get("brand")] : []);
-    setPage(1);
-    setMaxPrice(50000);
+    setMaxPrice(null);
   }, [slug, params.toString()]);
   const list = useMemo(() => {
     let list = products.filter(
       (p) =>
-        (!category || matchesCatalogCategory(p, category.name)) &&
-        (!category ||
-          category.slug !== "fertilizers" ||
-          subtype === "All Fertilizers" ||
-          (subtype === "NPK Fertilizers"
-            ? p.image === "npk"
-            : subtype === "DAP"
-              ? p.image === "dap"
-              : subtype === "Water Soluble"
-                ? ["npk", "zinc"].includes(p.image)
-                : subtype === "Micronutrient"
-                  ? p.category === "Crop Nutrition"
-                  : subtype === "Organic Fertilizers"
-                    ? p.category === "Organic Inputs"
-                    : false)) &&
+        (!slug || matchesCatalogCategory(p, category?.name ?? titleFromSlug(slug))) &&
+
         (!selected.length || selected.some((name) => matchesCatalogCategory(p, name))) &&
-        (!brand.length || brand.includes(p.brand)) &&
+        (!brand.length || brand.some(name => name.toLowerCase() === p.brand.toLowerCase())) &&
+        (!farmingInput || p.farmingInput === farmingInput.id ||
+          p.record.subCategory?.replace("fertilizer", "fertiliser") === farmingInput.id) &&
         p.price <= maxPrice &&
         (!q ||
-          `${p.name} ${p.description} ${p.brand} ${p.category}`
+          `${p.name} ${p.description} ${p.brand} ${p.category} ${p.crop}`
             .toLowerCase()
             .includes(q.toLowerCase())),
     );
     if (collection) list = productsInCollection(list, collection);
-    if (crop)
-      list = list.filter((p) =>
-        [
-          "Fertilizers",
-          "Crop Nutrition",
-          "Pesticides",
-          "Fungicides",
-          "Crop Kits",
-          "Seeds",
-        ].includes(p.category),
-      );
+    if (crop) list = list.filter(p => p.record.cropTags?.includes(crop) || p.crops.includes(crop));
+
     return [...list].sort((a, b) =>
       sort === "low"
         ? a.price - b.price
@@ -996,7 +1039,7 @@ function CatalogPage() {
   }, [
     products,
     category,
-    subtype,
+    slug,
     selected,
     brand,
     maxPrice,
@@ -1004,12 +1047,39 @@ function CatalogPage() {
     sort,
     collection,
     crop,
+    farmingInput,
   ]);
-  const perPage = 10;
-  const pages = Math.max(1, Math.ceil(list.length / perPage));
-  const shown = list.slice((page - 1) * perPage, page * perPage);
+  const shown = list.slice(0, visibleCount);
+  const hasMore = shown.length < list.length;
+  const filterState = JSON.stringify([slug, params.toString(), selected, brand, maxPrice, sort]);
+  const previousFilterState = useRef(filterState);
+  useEffect(() => {
+    setVisibleCount(10);
+    if (previousFilterState.current !== filterState) {
+      previousFilterState.current = filterState;
+      document.querySelector(".catalog-content")?.scrollIntoView({ behavior: "instant", block: "start" });
+    }
+  }, [filterState]);
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    if (!sentinel || !hasMore) return;
+    if (!("IntersectionObserver" in window)) {
+      setVisibleCount(list.length);
+      return;
+    }
+    let active = true;
+    const observer = new IntersectionObserver((entries) => {
+      if (active && entries.some(entry => entry.isIntersecting)) {
+        active = false;
+        observer.disconnect();
+        setVisibleCount(count => Math.min(count + 10, list.length));
+      }
+    }, { rootMargin: "240px 0px" });
+    observer.observe(sentinel);
+    return () => { active = false; observer.disconnect(); };
+  }, [hasMore, visibleCount, list.length, filterState]);
   const title =
-    category?.name ||
+    farmingInput?.label || category?.name || (slug && titleFromSlug(slug)) ||
     (q
       ? `Search results for “${q}”`
       : crop
@@ -1021,24 +1091,13 @@ function CatalogPage() {
         ? state.filter((x) => x !== value)
         : [...state, value],
     );
-    setPage(1);
-  }
-  function changePage(next) {
-    setPage(next);
-    document.querySelector(".catalog-content")?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-      block: "start",
-    });
   }
   function clear() {
-    setSubtype("All Fertilizers");
+
     setSelected([]);
     setBrand([]);
-    setMaxPrice(50000);
+    setMaxPrice(null);
     setBrandQuery("");
-    setPage(1);
     setParams({});
   }
   function group(name, children) {
@@ -1070,7 +1129,7 @@ function CatalogPage() {
           <img
             className="catalog-banner"
             src={asset("crop-kit-banner")}
-            alt="Crop Kit. Weekly crop-wise care recommendations."
+            alt="Crop Kit. Crop-stage-wise care recommendations, from sowing to harvest."
           />
         </Link>
       ) : (
@@ -1089,7 +1148,7 @@ function CatalogPage() {
               All Products{catalogueReady && <small>({products.length})</small>}
             </span>
           </Link>
-          {homeCategories.map((c) => (
+          {categories.map((c) => (
             <Link key={c.slug} to={c.to}>
               <img src={c.image} alt="" />
               <span>{c.name}</span>
@@ -1122,30 +1181,7 @@ function CatalogPage() {
           </div>
           {group(
             "Categories",
-            category?.slug === "fertilizers"
-              ? [
-                  "All Fertilizers",
-                  "NPK Fertilizers",
-                  "Urea",
-                  "DAP",
-                  "Potash",
-                  "Water Soluble",
-                  "Micronutrient",
-                  "Organic Fertilizers",
-                ].map((type) => (
-                  <label key={type}>
-                    <input
-                      type="checkbox"
-                      checked={subtype === type}
-                      onChange={() => {
-                        setSubtype(type);
-                        setPage(1);
-                      }}
-                    />
-                    <span>{type}</span>
-                  </label>
-                ))
-              : categories.map((c) => (
+            categories.map((c) => (
                   <label key={c.slug}>
                     <input
                       type="checkbox"
@@ -1210,20 +1246,19 @@ function CatalogPage() {
                 aria-label="Maximum price"
                 className="price-range"
                 type="range"
-                min="200"
-                max="50000"
-                step="100"
+                min="0"
+                max={ceiling}
+                step="1"
                 value={maxPrice}
                 onChange={(e) => {
                   setMaxPrice(+e.target.value);
-                  setPage(1);
-                }}
+                              }}
               />
               <div className="range-labels">
                 <span>₹0</span>
                 <span>
                   {money(maxPrice)}
-                  {maxPrice === 50000 ? "+" : ""}
+
                 </span>
               </div>
             </>,
@@ -1234,10 +1269,11 @@ function CatalogPage() {
               crops.map((c) => (
                 <Link
                   className="crop-filter"
-                  key={c}
-                  to={`/products?crop=${c}`}
+                  key={c.id}
+                  to={`/products?crop=${encodeURIComponent(c.slug)}`}
                 >
-                  {c}
+                  {c.name}
+
                   <ChevronRight size={13} />
                 </Link>
               )),
@@ -1275,8 +1311,7 @@ function CatalogPage() {
                 value={sort}
                 onChange={(e) => {
                   setSort(e.target.value);
-                  setPage(1);
-                }}
+                              }}
               >
                 <option value="popular">Popularity</option>
                 <option value="low">Price: Low to High</option>
@@ -1303,12 +1338,14 @@ function CatalogPage() {
           </div>
           {(selected.length > 0 ||
             brand.length > 0 ||
+            farmingInput ||
             crop ||
             q) && (
             <div className="active-filters">
               {[
                 ...selected,
                 ...brand,
+                farmingInput?.label,
                 crop,
                 q,
               ]
@@ -1319,7 +1356,9 @@ function CatalogPage() {
               <button onClick={clear}>Clear all</button>
             </div>
           )}
-          {shown.length ? (
+          {!catalogueReady ? (
+            <p role="status">{loadFailed ? "Could not load the catalogue. Retrying automatically…" : "Loading products…"}</p>
+          ) : shown.length ? (
             <div
               className={`catalog-grid ${category ? "vertical-grid" : ""} ${view === "list" ? "list-view" : ""}`}
             >
@@ -1344,37 +1383,10 @@ function CatalogPage() {
               </button>
             </div>
           )}
-          <div className="pagination">
-            <p>
-              Showing {list.length ? (page - 1) * perPage + 1 : 0} –{" "}
-              {Math.min(page * perPage, list.length)} of {list.length} products
-            </p>
-            <div>
-              <button
-                aria-label="Previous page"
-                disabled={page === 1}
-                onClick={() => changePage(page - 1)}
-              >
-                <ChevronLeft size={16} />
-              </button>
-              {Array.from({ length: pages }, (_, i) => (
-                <button
-                  className={page === i + 1 ? "active" : ""}
-                  key={i}
-                  onClick={() => changePage(i + 1)}
-                >
-                  {i + 1}
-                </button>
-              ))}
-              <button
-                aria-label="Next page"
-                disabled={page === pages}
-                onClick={() => changePage(page + 1)}
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
-          </div>
+          {catalogueReady && <div className="catalog-scroll-status" role="status" aria-live="polite">
+            Showing {shown.length} of {list.length} products
+          </div>}
+          {hasMore && <div className="catalog-load-sentinel" ref={loadMoreRef} aria-hidden="true" />}
 
           <ExpertBanner />
         </div>
@@ -1384,14 +1396,14 @@ function CatalogPage() {
   );
 }
 function ExpertBanner() {
-  const { setModal } = useStore();
   return (
-    <button className="wide-advice" onClick={() => setModal("expert")}>
-      <img
-        src={asset("advice-banner")}
-        alt="Get Expert Crop Advice. Personalized guidance on fertilizer, crop protection, nutrient management and more. Talk to an Expert, or chat on WhatsApp."
-      />
-    </button>
+    <Link className="wide-advice catalog-nature-banner" to="/crop-kit" aria-label="Explore Crop Kits">
+      <img src={asset("product-nature")} alt="Lush green rice fields in warm morning light" loading="lazy" />
+      <span className="catalog-nature-copy">
+        <strong>Care for every crop.</strong>
+        <span>Explore Crop Kits <ArrowRight size={14} /></span>
+      </span>
+    </Link>
   );
 }
 
@@ -1416,41 +1428,45 @@ function Quantity({ value, onMinus, onPlus }) {
     </div>
   );
 }
-function ProductBenefits() {
+function ProductBenefits({ highlights = [] }) {
+  const icons = [Leaf, Sprout, Award, ShieldCheck];
+  const items = highlights.filter(item => item.heading || item.description).slice(0, 4);
+  if (!items.length) return null;
   return (
-    <div className="product-benefits">
-      {[
-        [Leaf, "Water Soluble & Absorbable"],
-        [Sprout, "Balanced Crop Nutrition"],
-        [Award, "Enhances Plant Growth"],
-        [ShieldCheck, "Suitable for All Crops"],
-      ].map(([Icon, text]) => (
-        <span key={text}>
-          <Icon />
-          {text}
-        </span>
-      ))}
+    <div className="product-benefits" aria-label="Key product highlights">
+      {items.map(({ heading, description }, index) => {
+        const Icon = icons[index];
+        return (
+          <span key={index} title={description} aria-label={[heading, description].filter(Boolean).join(": ")}>
+            <Icon />
+            {heading || description}
+          </span>
+        );
+      })}
     </div>
   );
 }
 function ProductPage() {
-  const { byId, products } = useStore();
+  const { categories, byId, products, catalogueReady } = useStore();
+  const { loadFailed } = useCatalogue();
   const { id } = useParams();
-  const p = byId(id);
+  const baseProduct = byId(id);
+  const [selectedSku, setSelectedSku] = useState("");
+  const selectedKey = baseProduct?.record.variants?.some(v => v.sku === selectedSku)
+    ? `${baseProduct.id}::${selectedSku}` : id;
+  const p = byId(selectedKey);
   const { add, setModal, address } = useStore();
   const [qty, setQty] = useState(1);
   const [tab, setTab] = useState("Specifications");
-  const [photo, setPhoto] = useState(0);
   const navigate = useNavigate();
   useEffect(() => {
     setQty(1);
-    setPhoto(0);
+    setSelectedSku("");
     setTab("Specifications");
   }, [id]);
-  if (!p) return <main className="page-container"><p>Product unavailable.</p></main>;
-  const isNpk = false;
+  if (!p) return <main className="page-container"><p>{loadFailed ? "Could not load this product. Please refresh." : catalogueReady ? "Product unavailable." : "Loading product…"}</p></main>;
+  const categoryLink = categories.find(c => c.name === p.category || p.record.categoryIds?.includes(c.id))?.to ?? "/products";
   const photos = p.images?.length ? p.images : [p.image || asset("logo-leaf")];
-  const thumbnails = photos;
   const tabs = [
     "Product Description",
     "How to Use",
@@ -1464,64 +1480,36 @@ function ProductPage() {
         items={[
           {
             name: p.category,
-            to: `/category/${categories.find((c) => c.name === p.category)?.slug}`,
+            to: categoryLink,
           },
           { name: p.name },
         ]}
       />
       <div className="product-detail-layout">
-        <div className="product-gallery">
-          <div className="thumbnails">
-            {thumbnails.map((ph, i) => (
-              <button
-                className={photo === i ? "active" : ""}
-                key={i}
-                onClick={() => setPhoto(i)}
-                aria-label={`View product image ${i + 1}`}
-              >
-                <img src={ph} alt="" />
-              </button>
-            ))}
-          </div>
-          <div
-            className={`main-product-photo ${photo !== 0 || p.id !== "npk" ? "plain-photo" : ""}`}
-          >
-            <img
-              src={photos[photo] ?? photos[0]}
-              alt={`${p.name} ${photo === 0 ? "front view" : "detail view"}`}
-            />
-            <WishButton id={p.id} />
-            {photo === 0 && p.badge && (
-              <span className="bestseller">{p.badge}</span>
-            )}
-          </div>
-        </div>
-        <div className={`product-buy-panel ${isNpk ? "has-farmer" : ""}`}>
-          {isNpk && (
-            <img
-              className="product-farmer"
-              src={asset("farmer")}
-              alt="A smiling farmer giving a thumbs up"
-            />
+        <ProductGallery key={p.id} product={p} photos={photos} wishButton={<WishButton id={p.id} />} />
+        <div className="product-buy-panel">
+          {p.brand && <div className="brand-verified"><span>{p.brand}</span></div>}
+          <h1>{p.name} ({p.size})</h1>
+          {p.description && <p className="product-intro">{p.description}</p>}
+
+          <ProductBenefits highlights={p.record.benefits} />
+          {p.record.variants?.length > 0 && (
+            <div className="product-pack-options" role="group" aria-label="Available pack sizes">
+              <strong>Pack size</strong>
+              <div className="product-pack-buttons">
+                {p.record.variants.map((variant, index) => (
+                  <button
+                    key={variant.sku}
+                    type="button"
+                    aria-pressed={selectedSku ? selectedSku === variant.sku : index === 0}
+                    onClick={() => { setSelectedSku(variant.sku); setQty(1); }}
+                  >
+                    {variant.packSize}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
-          <div className="brand-verified">
-            <span>{p.brand}</span>
-            <small>
-              <Check size={13} />
-              Verified Brand
-            </small>
-          </div>
-          <h1>
-            {p.name}
-            <br />
-            {p.description} ({p.size})
-          </h1>
-          <p className="product-intro">
-            {isNpk
-              ? "Balanced, high-quality NPK fertilizer for all crops. Ensures healthy growth, higher flowering and better yield."
-              : `${p.description} for healthier crops and better yields. A trusted ${p.brand} farm input, available in a convenient ${p.size} pack.`}
-          </p>
-          <ProductBenefits />
           <div className="detail-price">
             <strong>{money(p.price)}</strong>
             {p.mrp > p.price && <del>{money(p.mrp)}</del>}
@@ -1538,14 +1526,14 @@ function ProductPage() {
 
           </div>
           <div className="buy-buttons">
-            <button className="outline-button" onClick={() => add(p.id, qty)}>
+            <button className="outline-button" onClick={() => add(selectedKey, qty)}>
               <ShoppingCart />
               Add to Cart
             </button>
             <button
               className="orange-button"
               onClick={async () => {
-                if (await add(p.id, qty)) navigate("/cart");
+                if (await add(selectedKey, qty)) navigate("/cart");
               }}
             >
               ϟ Buy Now
@@ -1576,15 +1564,15 @@ function ProductPage() {
           </div>
           <img
             className="why-buy-image"
-            src={asset("why-buy-clean")}
-            alt="Why buy from AgriStore? Genuine and branded products, Pan-India delivery, and agri expert support."
+            src={asset("product-trust-croprx")}
+            alt="Why buy from CropRx? Genuine and branded products and Pan-India delivery."
           />
-          <button className="expert-image" onClick={() => setModal("expert")}>
+          <div className="expert-image product-nature-banner">
             <img
-              src={asset("expert-card")}
-              alt="Need Crop Advice? Get personalized guidance on fertilizer usage, dosage and crop care from our agri experts."
+              src={asset("product-nature")}
+              alt="Lush green rice fields and trees in soft morning light"
             />
-          </button>
+          </div>
         </aside>
       </div>
       <section className="product-tabs">
@@ -1651,7 +1639,7 @@ function ProductPage() {
       </section>
       <section className="related-section">
         <SectionTitle
-          to={`/category/${categories.find((c) => c.name === p.category)?.slug}`}
+          to={categoryLink}
           link="View All"
         >
           Related Products
@@ -1711,10 +1699,7 @@ function CartPage() {
                           <br />({p.size})
                         </p>
                         <span className="brand-label">{p.brand}</span>
-                        <div className="rating">
-                          <Star fill="currentColor" size={17} />
 
-                        </div>
                       </div>
                       <div className="cart-price">
                         <strong>{money(p.price)}</strong>
@@ -1743,19 +1728,8 @@ function CartPage() {
                 })}
               </div>
               <div className="cart-bottom">
-                <p>
-                  <Gift />
-                  {total < 999 ? (
-                    <>
-                      Add <b>{money(999 - total)}</b> more to get{" "}
-                      <strong>Free Shipping!</strong>
-                    </>
-                  ) : (
-                    <>
-                      <strong>You’ve unlocked Free Shipping!</strong>
-                    </>
-                  )}
-                </p>
+                <p>Shipping is calculated at checkout.</p>
+
                 <Link className="outline-button" to="/products">
                   <ArrowRight className="back-arrow" size={18} />
                   Continue Shopping
@@ -1765,7 +1739,7 @@ function CartPage() {
             <img
               className="trust-banner"
               src={asset("trust-banner-clean")}
-              alt="Why Farmers Trust AgriStore: Genuine & branded products, Pan-India delivery, expert crop support, secure payments, and a farmer friendly platform."
+              alt="Why Farmers Trust CropRx: Genuine & branded products, Pan-India delivery, expert crop support, secure payments, and a farmer friendly platform."
             />
           </div>
           <aside className="cart-sidebar">
@@ -1891,30 +1865,17 @@ function CropShopSections({ category = "Seeds", showFarmingAdvice = false }) {
   const { products } = useStore();
   return (
     <div className="pest-shop-sections">
-      <ProductSection
-        title="Best Selling"
-        items={["npk", "dap", "maize", "paddy", "mancozeb", "imidacloprid"]}
-        to="/products"
-      />
+      <ProductSection title="Best Selling" />
+
       <PestShopBanner
-        image="home-hero-hd"
+        image="croprx-hero"
         to="/products"
         title="Healthier Crops. Higher Yields."
         description="Quality inputs for every stage of your crop."
         action="Shop Farm Inputs"
       />
-      <ProductSection
-        title="Trending"
-        items={[
-          "nutrition-kit",
-          "bio",
-          "zinc",
-          "growth-kit",
-          "organic-kit",
-          "pest-kit",
-        ]}
-        to="/products"
-      />
+      <ProductSection title="Trending" />
+
       <ProductSection
         title={category}
         items={
@@ -1949,8 +1910,8 @@ function CropKitPage() {
     <main className="page-container crop-kit-page">
       <Breadcrumb items={["Crop Kit"]} />
       <CropKitExplorer
-        onAskExpert={() => setModal("expert")}
         records={catalogue.pests}
+        onAskExpert={() => setModal("expert")}
         crops={catalogue.crops.map(managedKitCrop)}
         ready={catalogue.careReady || catalogue.ready}
         getProducts={(crop, stage) => products.filter((product) => {
@@ -1967,7 +1928,7 @@ function CropKitPage() {
 
 function PestShopBanner({ image, to, title, description, action }) {
   return (
-    <Link className="pest-shop-banner" to={to} aria-label={action}>
+    <Link className={`pest-shop-banner${image === "croprx-hero" ? " pest-inputs-refresh" : ""}`} to={to} aria-label={action}>
       <img src={asset(image)} alt={title} loading="lazy" />
       <div className="pest-shop-banner-copy">
         <h2>{title}</h2>
@@ -2018,7 +1979,7 @@ function CropsPage() {
         <img
           className="catalog-banner"
           src={asset("crop-kit-banner")}
-          alt="Crop Kit: Weekly crop-wise care recommendations"
+          alt="Crop Kit: Crop-stage-wise care recommendations, from sowing to harvest"
         />
       </Link>
       <CropSection full />
@@ -2027,14 +1988,15 @@ function CropsPage() {
   );
 }
 function BrandsPage() {
+  const { brands } = useCatalogue();
   return (
     <main className="page-container secondary-page">
       <Breadcrumb items={["Agricultural Brands"]} />
       <BrandSection />
       <section className="brand-directory">
         {brands.map((b) => (
-          <Link key={b.slug} to={`/products?brand=${b.name}`}>
-            <img src={b.logo} alt={b.name} />
+          <Link key={b.name} to={`/products?brand=${encodeURIComponent(b.name)}`}>
+            {b.imageUrl && <ResilientImage src={resolveMediaUrl(b.imageUrl)} alt="" />}
             <h2>{b.name}</h2>
             <span>
               Shop products <ArrowRight size={16} />
@@ -2048,9 +2010,9 @@ function BrandsPage() {
 }
 const infoContent = {
   "about-us": [
-    "About AgriStore",
+    "About CropRx",
     "Better Inputs. Higher Yields.",
-    "AgriStore brings seeds, fertilizers, crop protection, farm tools and complete crop care solutions together in one place. Our aim is to help farmers find the inputs they need with clear product information and helpful crop support.",
+    "CropRx brings seeds, fertilizers, crop protection, farm tools and complete crop care solutions together in one place. Our aim is to help farmers find the inputs they need with clear product information and helpful crop support.",
   ],
   "shipping-&-delivery": [
     "Shipping & Delivery",
@@ -2087,7 +2049,7 @@ function InfoPage() {
         <h2>{content[1]}</h2>
         <p>{content[2]}</p>
         <button className="orange-button" onClick={() => setModal("expert")}>
-          Contact AgriStore
+          Contact CropRx
         </button>
       </section>
       <TrustStrip />
@@ -2096,6 +2058,9 @@ function InfoPage() {
 }
 
 function Modal() {
+  const { settings } = useCatalogue();
+  const digits = settings.supportPhone?.replace(/[^0-9]/g, "") || "";
+  const phone = digits.length === 10 ? "91" + digits : digits;
   const { modal, setModal, address, setAddress, setToast } =
     useStore();
   const [error, setError] = useState("");
@@ -2229,17 +2194,18 @@ function Modal() {
               Get help with crop nutrition, product selection and seasonal crop
               care.
             </p>
-            <a className="contact-option" href="tel:+918951841657">
+            {phone && <>
+            <a className="contact-option" href={`tel:+${phone}`}>
               <Phone />
               <span>
                 <strong>Call our agri expert</strong>
-                <small>+91 8951841657</small>
+                <small>{settings.supportPhone}</small>
               </span>
               <ArrowRight />
             </a>
             <a
               className="contact-option"
-              href="https://wa.me/918951841657?text=Hello%20AgriStore%2C%20I%20need%20crop%20advice."
+              href={`https://wa.me/${phone}`}
               target="_blank"
               rel="noreferrer"
             >
@@ -2250,6 +2216,9 @@ function Modal() {
               </span>
               <ArrowRight />
             </a>
+            </>}
+            {settings.contactEmail && <a className="contact-option" href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a>}
+            {!phone && !settings.contactEmail && <Link to="/support" onClick={() => setModal(null)}>Contact support</Link>}
             <div className="expert-topics">
               <span>
                 <Check />
@@ -2278,7 +2247,7 @@ function Modal() {
         ) : modal === "app" ? (
           <>
             <Sprout className="modal-icon" />
-            <h2 id="modal-title">AgriStore, wherever you farm</h2>
+            <h2 id="modal-title">CropRx, wherever you farm</h2>
             <p>
               Shop farm inputs and explore crop care from your phone. The mobile
               app is coming soon; you can use this responsive website in the
@@ -2294,10 +2263,11 @@ function Modal() {
   );
 }
 function ScrollToTop() {
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   useEffect(() => {
+    // Query changes update selections within a page, so keep its scroll position.
     window.scrollTo(0, 0);
-  }, [pathname, search]);
+  }, [pathname]);
   return null;
 }
 export { HomePage, CatalogPage, ProductPage, CartPage, WishlistPage, PestPage, CropKitPage, CropsPage, BrandsPage, InfoPage };

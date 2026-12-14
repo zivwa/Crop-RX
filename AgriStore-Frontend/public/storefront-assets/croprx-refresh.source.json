@@ -1,0 +1,30 @@
+{
+  "tool": "Built-in image_gen",
+  "outputDirectory": "public/storefront-assets",
+  "reference": "User-supplied CropRx green and orange wordmark",
+  "assets": [
+    {
+      "file": "croprx-logo.webp",
+      "prompt": "Remove the off-white background completely, giving true transparent alpha. Preserve the exact CropRx lettering, leaf integrated into C, green Crop and orange Rx, original shape, letter proportions and colors. Crop tightly to the logo with a small transparent margin. No tagline, additional symbols, shadows or redesign. Crisp high-resolution wide transparent wordmark for a website header."
+    },
+    {
+      "file": "croprx-hero.webp",
+      "prompt": "Wide 3:1 photorealistic agricultural website hero. Indian farmer in a cream cotton shirt inspecting a flourishing maize field, positioned in the right third, hands gently examining a leaf, believable anatomy. Lush rows and early morning light, crisp leaf detail, natural earthy greens. Quieter darker crop foliage on the left for live website headline. No text, lettering, logos, icons, badges, support headset, panels or buttons."
+    },
+    {
+      "file": "croprx-growing.webp",
+      "prompt": "Wide 3:1 agricultural banner photograph. Indian farmer hands holding rich dark moist soil and a healthy vibrant young plant beside orderly vegetable crop rows. Hands and plant on the right, subdued open field texture on the left for website text. Warm morning light, detailed soil, authentic agriculture. No doctors, lab coats, text, logos, badges, panels or watermarks."
+    },
+    {
+      "file": "croprx-app.webp",
+      "prompt": "Wide 3:1 promotional photographic background for the CropRx mobile app. Reproduce reference CropRx green and orange leaf C wordmark on the phone screen. Modern smartphone upright with slight natural tilt in the right third, warm white screen with CropRx logo and small crop photograph tiles below. Lush Indian fields in natural light, soft focus, calm deep green left half for HTML heading and CTA. No extra wording, app store badges, floating icons or watermarks."
+    },
+    {
+      "file": "croprx-paddy.webp",
+      "prompt": "Wide 3:1 photographic agricultural campaign background. Thriving Indian paddy farm in early morning, detailed golden-green rice panicles in right foreground, green fields and distant palms, soft warm horizon. Darker shaded rice plants on the left for website text. Authentic agriculture photography. No text, logos, badges, icons, panels or buttons."
+    }
+  ],
+  "implementation": "Transparent logo with unchanged Better Inputs. Higher Yields. tagline. Footer logo has a transparent background, white Crop lettering and the original orange Rx for contrast on teal. Campaign text and actions are live HTML; no baked-in support badges. Existing app-coming-soon dialog retained.",
+  "designDirection": "Existing store layout, palette and typography retained for this focused revision. Large crop and farm photography carries the refresh. No full-page restyling or new motion system was requested.",
+  "validation": "Production build succeeds. Browser screenshots and dimensions checked at 390, 679, 768 and 1440 px, with no horizontal overflow after correction. Both campaign dialog actions verified. All image assets loaded. Source style lint passed. Whole-page design inspector also reports inherited site-wide small typography, borders, shadows and motion conventions outside this focused change. npm test currently discovers zero tests."
+}

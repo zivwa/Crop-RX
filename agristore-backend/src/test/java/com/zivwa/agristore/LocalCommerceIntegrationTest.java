@@ -21,6 +21,26 @@ class LocalCommerceIntegrationTest {
  @Autowired MockMvc mvc; @Autowired ObjectMapper json;
  JsonNode call(MockHttpServletRequestBuilder request,int status) throws Exception {return json.readTree(mvc.perform(request).andExpect(status().is(status)).andReturn().getResponse().getContentAsString());}
  String register(String email) throws Exception {return call(post("/api/v1/auth/register").contentType("application/json").content("{\"name\":\"Test Farmer\",\"email\":\""+email+"\",\"password\":\"Strong-Password-2026\"}"),200).get("token").asText();}
+ @Test void adminCanPublishAndReassignBrandWithoutLosingLogo() throws Exception {
+  var admin = call(post("/api/v1/auth/login").contentType("application/json").content("""
+    {"email":"owner@example.test","password":"Test-Admin-Password-2026"}
+    """), 200);
+  String auth = "Bearer " + admin.get("token").asText();
+  var output = new java.io.ByteArrayOutputStream();
+  javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(2, 2, 1), "png", output);
+  var logo = new org.springframework.mock.web.MockMultipartFile("file", "logo.png", "image/png", output.toByteArray());
+  String endpoint = "/api/v1/admin/brands";
+  mvc.perform(multipart(endpoint).file(logo)).andExpect(status().isUnauthorized());
+  var saved = call(multipart(endpoint).file(logo).param("name", "Test Brand")
+    .param("placements", "top", "seeds").header("Authorization", auth), 200);
+  assertEquals(2, saved.get("placements").size());
+  var edited = call(multipart(endpoint).param("name", "Test Brand")
+    .param("placements", "pesticides").header("Authorization", auth), 200);
+  assertEquals(saved.get("imageUrl"), edited.get("imageUrl"));
+  assertEquals(edited, call(get("/api/v1/brands"), 200).get(0));
+  mvc.perform(get(java.net.URI.create(edited.get("imageUrl").asText())))
+    .andExpect(status().isOk()).andExpect(content().bytes(output.toByteArray()));
+ }
  @Test void onlyAnAdminCanReplaceADealSlideAndItsPublicPreview() throws Exception {
   var admin=call(post("/api/v1/auth/login").contentType("application/json").content("""
    {"email":"owner@example.test","password":"Test-Admin-Password-2026"}

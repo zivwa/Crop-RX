@@ -1,0 +1,19 @@
+{
+  "tool": "Built-in image_gen",
+  "outputDirectory": "public/storefront-assets",
+  "assets": [
+    {
+      "file": "hero-farm-renewed.webp",
+      "prompt": "Photorealistic agricultural campaign photograph for an Indian farm-input ecommerce homepage. A farmer in a plain cream cotton shirt, standing in a lush healthy maize field, gently checking a broad green leaf; authentic Indian countryside, warm early morning sunlight, vibrant natural greens, distant trees, reassuring and grounded. Wide panoramic landscape composition about 3:1. Farmer and leaf in the center-right with head and hands fully within the central 65% of image height so a shallow banner crop retains the subject. Left edge continues the field softly; there will be separate HTML text over the left side. Professional editorial photography, rich detail, real skin and plants, no collage, no lettering, no logos, no badges, no panels, no advertising text, no borders."
+    },
+    {
+      "file": "hero-nutrition-renewed.webp",
+      "prompt": "Photorealistic agricultural campaign photograph for an Indian crop-nutrition ecommerce homepage. Close view of a farmer's two weathered hands holding a small healthy seedling with intact dark soil and roots, set against orderly green vegetable rows on an Indian farm. Warm soft morning sunshine, lush healthy natural green foliage, authentic soil texture, understated professional editorial photography. Wide panoramic landscape about 3:1; seedling and hands concentrated center-right and completely inside the central 65% of image height so a shallow banner crop retains the complete plant and hands. Background on left softly continues the field. No face necessary. No text, no logos, no fertilizer bottles, no decorative graphic elements, no panels, no border."
+    },
+    {
+      "file": "hero-harvest-renewed.webp",
+      "prompt": "Photorealistic agricultural campaign photograph for an Indian farm-input ecommerce homepage. Beautiful healthy rice paddy approaching harvest: rich golden rice panicles in the foreground against sunlit green and gold paddy rows, distant low hills and native trees in soft warm morning light. Wide panoramic landscape about 3:1, strong rice plants grouped center-right within central 65% of image height; left continues softly into the field. Premium natural editorial photography, crisp grain details, vibrant but realistic earthy green and gold colors, no people, no text, no logos, no collage, no panels, no badges, no border."
+    }
+  ],
+  "implementation": "Generated photographs converted to WebP without changing pixel dimensions. Live HTML copy over a cream-to-photo transition. Existing desktop 1168/195 aspect ratio and mobile 202px height retained. No expert support promotion."
+}

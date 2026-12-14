@@ -1,0 +1,515 @@
+/* CropRx identity and photo-led campaigns. Keep the established store layout. */
+.zip-storefront .organic-input-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.zip-storefront .organic-input-tiles > a {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #dde3d3;
+  border-radius: 12px;
+  background: #f2f5e8;
+  color: #124c3d;
+}
+.zip-storefront .organic-input-tiles img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+.zip-storefront .organic-input-tiles a > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 53px;
+  padding: 12px;
+  font-size: clamp(14px, 1.4vw, 18px);
+  line-height: 1.25;
+}
+.zip-storefront .organic-input-tiles svg { flex-shrink: 0; }
+.zip-storefront .organic-input-tiles a:hover { border-color: #005451; background: #e7efda; }
+.zip-storefront .organic-input-tiles a:focus-visible { outline: 3px solid #d94b00; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .zip-storefront .organic-input-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .zip-storefront .organic-input-tiles a > span { padding: 10px; min-height: 52px; }
+}
+.zip-storefront .main-product-photo.has-image-slider { display: block; }
+.zip-storefront .product-image-track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-x pan-y pinch-zoom;
+}
+.zip-storefront .product-image-track::-webkit-scrollbar { display: none; }
+.zip-storefront .product-image-track.is-dragging { cursor: grabbing; }
+.zip-storefront .product-image-slide {
+  display: grid;
+  place-items: center;
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: inherit;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.zip-storefront .product-image-slide > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 350px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  -webkit-user-drag: none;
+}
+.zip-storefront .product-gallery-arrow {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #cad5c7;
+  border-radius: 50%;
+  background: #fffdf3ef;
+  color: #005451;
+}
+.zip-storefront .product-gallery-arrow.previous { left: 6px; }
+.zip-storefront .product-gallery-arrow.next { right: 6px; }
+.zip-storefront .product-gallery-arrow:disabled { opacity: .35; cursor: default; }
+.zip-storefront .product-gallery-arrow:not(:disabled):hover { background: #e6efdb; }
+.zip-storefront .product-gallery-position {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 20px;
+  color: #fff;
+  background: #005451;
+  font-size: 12px;
+  pointer-events: none;
+}
+.zip-storefront .product-image-track:focus-visible { outline: 3px solid #d94b00; outline-offset: -3px; }
+.zip-storefront .product-gallery-arrow:focus-visible { outline: 3px solid #d94b00; outline-offset: 2px; }
+.zip-storefront .catalog-scroll-status { padding: 12px 5px; font-size: 13px; color: #324238; }
+.zip-storefront .catalog-load-sentinel { height: 1px; }
+.zip-storefront .wide-advice.catalog-nature-banner {
+  position: relative;
+  aspect-ratio: 1210 / 118;
+  color: #fff;
+  background: #00483f;
+}
+.zip-storefront .catalog-nature-banner > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: center 55%;
+}
+.zip-storefront .catalog-nature-copy {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 58%;
+  padding: 6px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  background: #003e36eb;
+}
+.zip-storefront .catalog-nature-copy strong { font-size: clamp(16px, 2vw, 24px); line-height: 1.1; }
+.zip-storefront .catalog-nature-copy > span { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+.zip-storefront .catalog-nature-banner:focus-visible { outline: 3px solid #d94b00; outline-offset: 3px; }
+@media (max-width: 540px) {
+  .zip-storefront .wide-advice.catalog-nature-banner { min-height: 60px; }
+  .zip-storefront .catalog-nature-copy { width: 70%; padding-left: 14px; }
+  .zip-storefront .catalog-nature-copy > span { font-size: 11px; }
+}
+.zip-storefront .product-pack-options { margin-top: 18px; }
+.zip-storefront .product-pack-options > strong { display: block; font-size: 14px; margin-bottom: 9px; }
+.zip-storefront .product-pack-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.zip-storefront .product-pack-buttons > button {
+  min-width: 64px;
+  min-height: 42px;
+  padding: 9px 14px;
+  border: 1px solid #d6d8cb;
+  border-radius: 8px;
+  color: #18483b;
+  background: #fffdf7;
+  font-size: 14px;
+  font-weight: 700;
+}
+.zip-storefront .product-pack-buttons > button[aria-pressed="true"] {
+  color: #fff;
+  background: #005451;
+  border-color: #005451;
+}
+.zip-storefront .product-pack-buttons > button:hover { border-color: #005451; }
+.zip-storefront .product-pack-buttons > button:focus-visible { outline: 3px solid #dc5900; outline-offset: 3px; }
+.zip-storefront .product-benefits > span > svg { flex-shrink: 0; }
+.zip-storefront .product-detail-aside > .product-nature-banner { padding: 0; }
+/* Preserve the original 2172 × 359 strip dimensions on desktop.
+   Mobile retains the existing content-driven banner layout and sizing. */
+@media (min-width: 801px) {
+  .zip-storefront .pest-shop-banner.pest-inputs-refresh {
+    aspect-ratio: 2172 / 359;
+    isolation: isolate;
+  }
+  .zip-storefront .pest-inputs-refresh > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: right 42%;
+    z-index: -1;
+  }
+  .zip-storefront .pest-inputs-refresh .pest-shop-banner-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    width: 58%;
+    height: 100%;
+    position: absolute;
+    inset: 0 auto 0 0;
+    padding: clamp(10px, 1.4vw, 22px) clamp(18px, 2.4vw, 36px);
+    color: #fff;
+    background: #003f35e8;
+  }
+  .zip-storefront .pest-inputs-refresh h2 {
+    color: #fff;
+    font-size: clamp(20px, 2.3vw, 34px);
+    max-width: 18ch;
+    line-height: 1.05;
+    letter-spacing: -.5px;
+    text-wrap: balance;
+  }
+  .zip-storefront .pest-inputs-refresh .pest-shop-banner-copy p {
+    font-size: clamp(12px, 1vw, 15px);
+    line-height: 1.3;
+    margin: 6px 0 0;
+  }
+  .zip-storefront .pest-inputs-refresh .orange-button {
+    font-size: clamp(11px, .95vw, 14px);
+    padding: 7px 14px;
+    margin-top: 8px;
+    border-radius: 24px;
+    background: #d94b00;
+    color: #fff;
+    box-shadow: none;
+  }
+}
+.zip-storefront .logo.croprx-logo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 206px;
+  padding: 0;
+}
+.zip-storefront .logo.croprx-logo > img {
+  width: 100%;
+  height: auto;
+  max-height: 58px;
+  object-fit: contain;
+  mix-blend-mode: normal;
+}
+.zip-storefront .logo.croprx-logo small {
+  color: #173a23;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.3;
+  margin: 0;
+}
+.zip-storefront .footer-brand .logo.croprx-logo-footer {
+  width: 218px;
+  padding: 12px 14px;
+  background: transparent;
+  border-radius: 0;
+}
+.zip-storefront .footer-brand .croprx-logo-footer small { color: #fff; }
+.zip-storefront .footer-brand .croprx-logo-footer > .footer-logo-mark {
+  display: block;
+  position: relative;
+  width: 100%;
+  font-size: 0;
+  line-height: 0;
+}
+.zip-storefront .footer-brand .logo.croprx-logo-footer .footer-logo-mark > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: transparent;
+  mix-blend-mode: normal;
+  filter: brightness(0) invert(1);
+}
+/* Reverse Crop to white on teal; retain the supplied orange Rx artwork. */
+.zip-storefront .footer-brand .logo.croprx-logo-footer .footer-logo-mark > .footer-logo-accent {
+  position: absolute;
+  inset: 0;
+  filter: none;
+  clip-path: inset(0 0 0 66%);
+}
+.zip-storefront .home-hero {
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1168 / 195;
+  height: auto;
+  min-height: 0;
+}
+.zip-storefront .hero-slide > img {
+  position: absolute;
+  inset: 0 0 0 36%;
+  width: 64%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  opacity: 1;
+}
+.zip-storefront .hero-slide::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(90deg, #faf4e4 0%, #faf4e4 39%, #faf4e4f5 43%, #faf4e400 60%);
+  pointer-events: none;
+}
+.zip-storefront .hero-slide .farm-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  min-height: 0;
+  width: 56%;
+  padding: 10px clamp(46px, 4cqw, 72px) 20px;
+  color: #064a38;
+}
+.zip-storefront .farm-hero-copy h1 {
+  font-size: clamp(21px, 2.65cqw, 42px);
+  font-style: normal;
+  line-height: 1.04;
+  letter-spacing: -.7px;
+  color: #064a38;
+  margin: 0;
+}
+.zip-storefront .farm-hero-copy h1 > span { color: #36732c; }
+.zip-storefront .farm-hero-copy p {
+  max-width: 380px;
+  margin: 0;
+  font-size: clamp(12px, 1.2cqw, 17px);
+  line-height: 1.25;
+  color: #345546;
+}
+.zip-storefront .farm-hero-copy .orange-button {
+  background: #d94b00;
+  color: #fff;
+  box-shadow: none;
+  padding: clamp(7px, .75cqw, 12px) clamp(12px, 1.3cqw, 22px);
+  margin-top: 4px;
+  font-size: clamp(12px, 1cqw, 14px);
+  line-height: 1.1;
+  white-space: nowrap;
+  border-radius: 30px;
+  gap: 10px;
+}
+.zip-storefront .farm-hero-copy .orange-button:hover { background: #b63f00; }
+.zip-storefront .farm-hero-copy .orange-button:focus-visible { outline: 3px solid #064a38; outline-offset: 3px; }
+.zip-storefront .home-hero .hero-dots { left: 50%; transform: translateX(-50%); bottom: 7px; }
+.zip-storefront .home-hero .hero-prev,
+.zip-storefront .home-hero .hero-next { top: 50%; transform: translateY(-50%); color: #064a38; }
+.zip-storefront .advice-banners.croprx-campaigns {
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 24px 0;
+}
+.zip-storefront .croprx-campaigns > button {
+  position: relative;
+  min-height: 280px;
+  max-height: none;
+  text-align: left;
+  color: #fff;
+  background: #003f35;
+  isolation: isolate;
+}
+.zip-storefront .croprx-campaigns > button > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 74% center;
+  z-index: -1;
+  transition: transform 250ms ease;
+}
+.zip-storefront .campaign-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 63%;
+  min-height: 280px;
+  padding: 24px;
+  background: #003f35eb;
+}
+.zip-storefront .campaign-copy > strong {
+  font-size: clamp(23px, 2.1vw, 30px);
+  line-height: 1.12;
+  letter-spacing: -.6px;
+}
+.zip-storefront .campaign-copy > span:not(.campaign-wordmark):not(.campaign-action) {
+  font-size: 14px;
+  line-height: 1.45;
+  margin-top: 12px;
+}
+.zip-storefront .campaign-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 18px;
+  padding: 10px 14px;
+  border-radius: 24px;
+  background: #d94b00;
+  color: #fff;
+}
+.zip-storefront .campaign-wordmark {
+  width: 116px;
+  padding: 7px 10px;
+  margin-bottom: 12px;
+  border-radius: 5px;
+  background: #fffcf5;
+}
+.zip-storefront .campaign-wordmark img {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.zip-storefront .croprx-campaigns > button:hover > img { transform: scale(1.025); }
+.zip-storefront .croprx-campaigns > button:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 4px;
+}
+.zip-storefront .crop-kit-promo-copy p { font-size: clamp(13px, 1.1vw, 17px); }
+@media (max-width: 1000px) {
+  .zip-storefront .advice-banners.croprx-campaigns { grid-template-columns: 1fr; }
+  .zip-storefront .croprx-campaigns > button,
+  .zip-storefront .campaign-copy { min-height: 230px; }
+  .zip-storefront .campaign-copy { width: 53%; padding: 24px 30px; }
+}
+/* Match the reference's compact header mark without stretching the wordmark. */
+@media (min-width: 801px) {
+  .zip-storefront .page-container.home-page {
+    max-width: none;
+    padding-left: 25px;
+    padding-right: 25px;
+  }
+  .zip-storefront .main-header {
+    max-width: none;
+    padding-left: 3.6%;
+    padding-right: 3.6%;
+  }
+  .zip-storefront .category-nav { max-width: none; }
+}
+.zip-storefront .main-header > .logo.croprx-logo {
+  width: 176px;
+  gap: 2px;
+}
+.zip-storefront .main-header > .logo.croprx-logo > img {
+  width: auto;
+  height: 42px;
+  max-height: 42px;
+}
+@media (max-width: 800px) {
+  .zip-storefront .home-hero {
+    aspect-ratio: auto;
+    height: 202px;
+    min-height: 202px;
+  }
+  .zip-storefront .hero-slide .farm-hero-copy {
+    padding: 16px 40px 26px;
+    width: 65%;
+    gap: 8px;
+  }
+  .zip-storefront .farm-hero-copy h1 { font-size: 28px; }
+  .zip-storefront .farm-hero-copy p { font-size: 13px; }
+  .zip-storefront .farm-hero-copy .orange-button { padding: 9px 14px; font-size: 12px; }
+}
+@media (max-width: 600px) {
+  .zip-storefront .logo.croprx-logo { width: 166px; gap: 3px; }
+  .zip-storefront .logo.croprx-logo small { font-size: 10px; }
+  .zip-storefront .main-header > .logo.croprx-logo { width: 166px; }
+  .zip-storefront .main-header > .logo.croprx-logo > img { height: 38px; max-height: 38px; }
+  .zip-storefront .hero-slide > img { inset: 0 0 0 35%; width: 65%; object-position: var(--hero-mobile-position, center); }
+  .zip-storefront .hero-slide::after { background: linear-gradient(90deg, #faf4e4 0%, #faf4e4 45%, #faf4e4e8 56%, #faf4e400 77%); }
+  .zip-storefront .hero-slide .farm-hero-copy { width: 73%; padding: 14px 8px 25px 32px; }
+  .zip-storefront .farm-hero-copy h1 { font-size: clamp(21px, 5.7vw, 28px); letter-spacing: -.5px; }
+  .zip-storefront .farm-hero-copy p { font-size: 12px; max-width: 190px; }
+  .zip-storefront .farm-hero-copy .orange-button { padding: 10px 12px; font-size: 12px; gap: 5px; margin-top: 2px; }
+  .zip-storefront .home-hero .hero-prev { left: 4px; width: 24px; height: 28px; }
+  .zip-storefront .home-hero .hero-next { right: 4px; width: 24px; height: 28px; }
+  .zip-storefront .campaign-copy { width: 64%; padding: 20px; }
+  .zip-storefront .campaign-copy > strong { font-size: 24px; }
+  .zip-storefront .campaign-copy > span:not(.campaign-wordmark):not(.campaign-action) { font-size: 13px; }
+  .zip-storefront .campaign-action { font-size: 12px; padding: 9px 11px; }
+  .zip-storefront .crop-kit-feature .crop-kit-promo { height: auto; min-height: 112px; grid-template-columns: 46% minmax(0,1fr); }
+  .zip-storefront .crop-kit-promo-copy { padding: 14px 0 14px 12px; }
+  .zip-storefront .crop-kit-promo-copy p { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zip-storefront .croprx-campaigns > button > img { transition: none; }
+}
+
+.zip-storefront .category-nav,
+.zip-storefront .catalog-categories {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.zip-storefront .category-nav > a { flex-shrink: 0; }
+.zip-storefront .deal-media {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+.zip-storefront .deal-media a {
+  flex: 1 0 min(75%, 280px);
+  scroll-snap-align: start;
+}
+.zip-storefront .deal-media img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: 12px;
+}
+.zip-storefront .brand-grid a {
+  overflow-wrap: anywhere;
+  text-align: center;
+}

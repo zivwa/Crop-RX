@@ -6,7 +6,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { products as storefrontProducts } from "../data/catalogue";
 import type { Product } from "../types";
 import { farmingInputs } from "../data/farming-inputs";
 import { api, resolveMediaUrl } from "../commerce/services/api";
@@ -17,9 +16,26 @@ import type {
   Product as ApiProduct,
 } from "../commerce/types/catalog";
 
-type Category = { id: string; name: string };
+import type { Brand } from "../commerce/admin/AdminBrands";
+import type { DealSlides } from "../commerce/services/dealSlides";
+
+type Category = { id: string; name: string; slug: string; active: boolean };
+type StoreSettings = {
+  supportPhone?: string;
+  contactEmail?: string;
+  storeName?: string;
+  homeBanners?: DealSlides;
+  dealSlides?: DealSlides;
+};
+const initialContent = {
+  loadFailed: false,
+  categories: [] as Category[],
+  brands: [] as Brand[],
+  settings: {} as StoreSettings,
+};
 const Catalogue = createContext({
-  products: storefrontProducts,
+  ...initialContent,
+  products: [] as Product[],
   byId: new Map<string, ApiProduct>(),
   crops: [] as Crop[],
   pests: [] as Pest[],
@@ -29,7 +45,8 @@ const Catalogue = createContext({
 
 export function CatalogueProvider({ children }: { children: ReactNode }) {
   const [catalogue, setCatalogue] = useState(() => ({
-    products: storefrontProducts,
+    ...initialContent,
+    products: [] as Product[],
     byId: new Map<string, ApiProduct>(),
     crops: [] as Crop[],
     pests: [] as Pest[],
@@ -42,6 +59,13 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     async function load() {
       const options = { signal: controller.signal };
+      // Promotional content can refresh independently of product pagination.
+      void api.get<Brand[]>("/brands", options).then(({ data }) => {
+        if (!controller.signal.aborted) setCatalogue(previous => ({ ...previous, brands: data }));
+      }).catch(() => {});
+      void api.get<{ settings: StoreSettings }>("/store", options).then(({ data }) => {
+        if (!controller.signal.aborted) setCatalogue(previous => ({ ...previous, settings: data.settings }));
+      }).catch(() => {});
       const [{ data: categories }, cropRecords, pestRecords] =
         await Promise.all([
           api.get<Category[]>("/categories", options),
@@ -55,13 +79,13 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
             .catch(() => null),
         ]);
       const crops = cropRecords ?? [];
-      const pests = pestRecords ?? [];
       if (!controller.signal.aborted)
         setCatalogue((previous) => ({
           ...previous,
-          crops,
-          pests,
-          careReady: cropRecords !== null && pestRecords !== null,
+          categories,
+          crops: cropRecords ?? previous.crops,
+          pests: pestRecords ?? previous.pests,
+          careReady: previous.careReady || (cropRecords !== null && pestRecords !== null),
         }));
       const cropNames = new Map(crops.map(({ slug, name }) => [slug, name]));
       const names = new Map(categories.map(({ id, name }) => [id, name]));
@@ -79,7 +103,7 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
         cursor = data.nextCursor;
       } while (cursor !== null);
       const products: Product[] = [];
-      function append(row: ApiProduct, original?: Product) {
+      for (const row of byId.values()) {
         const images = (row.imageUrls ?? [])
           .map(resolveMediaUrl)
           .filter(Boolean);
@@ -92,7 +116,6 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
         const first = packOptions[0];
         const price = first?.price ?? row.pricePaise / 100;
         products.push({
-          ...original,
           id: row.id,
           name: row.name,
           subtitle: row.description ?? "",
@@ -100,11 +123,11 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
           category: storefrontCategory(row, names),
           farmingInput: row.mainSection === "organic"
             ? farmingInputs.find(({ id }) => id === row.subCategory?.replace("fertilizer", "fertiliser"))?.id
-            : original?.farmingInput,
+            : undefined,
           crop: (row.cropTags ?? []).map((tag) => cropNames.get(tag) ?? tag),
           price,
           mrp: first?.mrp ?? price,
-          pack: first?.pack ?? original?.pack ?? "Standard",
+          pack: first?.pack ?? "Standard",
           packOptions: packOptions.length ? packOptions : undefined,
           image: images[0] ?? "",
           images,
@@ -115,29 +138,26 @@ export function CatalogueProvider({ children }: { children: ReactNode }) {
             row.classification === "Organic" || row.classification === "Bio",
         });
       }
-      for (const original of storefrontProducts) {
-        const row = byId.get(original.id);
-        if (row) append(row, original);
-        else if (original.demo) products.push(original);
-      }
-      for (const row of byId.values()) {
-        if (!storefrontProducts.some(({ id }) => id === row.id)) append(row);
-      }
       if (!controller.signal.aborted)
-        setCatalogue({
+        setCatalogue(previous => ({
+          ...previous,
           products,
           byId,
-          crops,
-          pests,
+          categories,
+          crops: cropRecords ?? previous.crops,
+          pests: pestRecords ?? previous.pests,
           ready: true,
-          careReady: cropRecords !== null && pestRecords !== null,
-        });
+          loadFailed: false,
+          careReady: previous.careReady || (cropRecords !== null && pestRecords !== null),
+        }));
     }
     let refreshing = false;
     const refresh = () => {
       if (refreshing || controller.signal.aborted) return;
       refreshing = true;
-      void load().catch(() => {}).finally(() => {
+      void load().catch(() => {
+        if (!controller.signal.aborted) setCatalogue(previous => ({ ...previous, loadFailed: true }));
+      }).finally(() => {
         refreshing = false;
       });
     };

@@ -21,7 +21,7 @@ public class CloudPersistence {
  private final DocumentReference root;
  private long revision;
  private Map<String,Map<String,Object>> baseline=new LinkedHashMap<>();
- private static final List<String> MAPS=List.of("users","addresses","carts","orders","contacts","settings","checkoutKeys","crops","pests","coupons");
+ private static final List<String> MAPS=List.of("users","addresses","carts","orders","contacts","settings","checkoutKeys","crops","pests","brands","coupons");
  public CloudPersistence(Firestore db,ObjectMapper mapper,@Value("${app.firestore-store:storefront-v2}") String storeId){
   if(!storeId.matches("[a-zA-Z0-9_-]{1,80}"))throw new IllegalArgumentException("Invalid Firestore store ID");
   this.db=db;this.mapper=mapper;root=db.collection("agristoreStores").document(storeId);
@@ -39,7 +39,7 @@ public class CloudPersistence {
  public synchronized Map<String,Object> load(){
   for(int attempt=0;attempt<3;attempt++){
    long before=version(await(root.get()));Map<String,Map<String,Object>> rows=new LinkedHashMap<>();
-   for(String group:List.of("users","addresses","carts","orders","contacts","settings","checkoutKeys","crops","pests","coupons","products","categories")){
+   for(String group:List.of("users","addresses","carts","orders","contacts","settings","checkoutKeys","crops","pests","brands","coupons","products","categories")){
     Map<String,Object> records=new LinkedHashMap<>();
     for(QueryDocumentSnapshot doc:await(root.collection(group).get()).getDocuments()){
      String id=doc.getString("key");if(id!=null)records.put(id,doc.get("value"));

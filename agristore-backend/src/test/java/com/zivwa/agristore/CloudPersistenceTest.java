@@ -24,7 +24,7 @@ class CloudPersistenceTest {
         Map<String, CollectionReference> groups = new HashMap<>();
         Map<String, DocumentReference> documents = new HashMap<>();
         for (String group : List.of("users", "addresses", "carts", "orders", "contacts", "settings", "checkoutKeys",
-                "crops", "pests", "coupons", "products", "categories")) {
+                "crops", "pests", "brands", "coupons", "products", "categories")) {
             var col = mock(CollectionReference.class);
             var query = mock(QuerySnapshot.class);
             when(query.getDocuments()).thenReturn(List.of());
@@ -43,10 +43,12 @@ class CloudPersistenceTest {
         var repo = new CloudPersistence(db, new ObjectMapper(), "test-store");
         var state = repo.load();
         ((Map<String, Object>) state.get("orders")).put("order-one", Map.of("id", "order-one", "totalPaise", 19900));
+        ((Map<String, Object>) state.get("brands")).put("crop", Map.of("name", "Crop", "placements", List.of("top")));
         repo.save(state);
         verify(tx).set(eq(root), argThat(map -> Long.valueOf(1).equals(map.get("revision"))));
-        assertEquals(1, documents.size());
-        verify(tx, times(2)).set(any(DocumentReference.class), anyMap());
+        assertEquals(2, documents.size());
+        verify(groups.get("brands")).document(anyString());
+        verify(tx, times(3)).set(any(DocumentReference.class), anyMap());
     }
 
     @Test

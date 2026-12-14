@@ -1,0 +1,31 @@
+{
+  "tool": "Built-in image_gen",
+  "assets": [
+    {
+      "file": "product-trust-croprx.webp",
+      "size": [1983, 793],
+      "reference": "why-buy-clean.webp",
+      "prompt": "Edit the existing horizontal cream agricultural reassurance banner. Keep the 2.5:1 landscape composition, cream background, thin rounded gold border, green farm cottage and trees illustration on the right. Keep the two exact benefit lines '100% Genuine & Branded Products' and 'Pan-India Delivery' and their orange icons. Completely remove 'Agri Expert Support' and the headset icon. Rebalance the remaining two lines vertically. Change the main heading to 'Why Buy from CropRx?' Preserve typography and artwork style. No new benefit or expert-related copy."
+    },
+    {
+      "file": "product-nature.webp",
+      "size": [1215, 381],
+      "prompt": "Photorealistic agriculture and nature banner, wide landscape 3.2:1. Lush Indian rice terraces with fresh green plants in the foreground, rolling fields, natural trees, soft golden early-morning light and distant low hills. Calm premium agricultural editorial photography. No people, doctor, expert, headset, phone, buttons, text, logos, watermarks or border. Full-bleed photograph for a small product-page banner."
+    }
+  ],
+  "validation": {
+    "desktop868": {
+      "trustBeforeAndAfter": [253.8125, 133.10000610351562],
+      "natureBeforeAndAfter": [253.8125, 133.10000610351562]
+    },
+    "mobile390": {
+      "trustBeforeAndAfter": [347.20001220703125, 139.8000030517578],
+      "natureBeforeAndAfter": [347.20001220703125, 109.9625015258789],
+      "horizontalOverflow": false
+    },
+    "packPrices": { "250 g": 120, "500 g": 240, "750 g": 360, "1 Kg": 480, "5 Kg": 2200 },
+    "cartCheck": "Two selected 750 g sample packs retained the correct variant and totalled INR 720. Test item removed afterwards.",
+    "highlights": "First four non-empty product benefits populate the strip; the sample has four illustrative seed-specific entries.",
+    "build": "npm run build passed"
+  }
+}

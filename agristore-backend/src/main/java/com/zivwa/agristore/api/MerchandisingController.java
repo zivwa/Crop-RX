@@ -90,6 +90,42 @@ public class MerchandisingController {
   }
  }
  @DeleteMapping("/admin/pests/{id}") public ResponseEntity<Void> deletePest(@PathVariable String id){synchronized(store){if(store.map("pests").remove(id)==null)throw new ResponseStatusException(HttpStatus.NOT_FOUND);for(Models.Product p:catalog.products(true))if(p.pestIds().contains(id)){List<String> linked=new ArrayList<>(p.pestIds());linked.remove(id);catalog.saveProduct(p.id(),p.withPests(linked));}store.save();}return ResponseEntity.noContent().build();}
+ public record Brand(String name, String imageUrl, List<String> placements) {}
+
+ @GetMapping("/brands")
+ public List<Brand> brands() {
+  return rows("brands", Brand.class).stream()
+    .sorted(Comparator.comparing(Brand::name, String.CASE_INSENSITIVE_ORDER)).toList();
+ }
+
+ @PostMapping(value="/admin/brands", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
+ public Brand saveBrand(@RequestParam String name, @RequestParam List<String> placements,
+                        @RequestPart(value="file", required=false) MultipartFile file) throws IOException {
+  String displayName = name.strip();
+  store.require(!displayName.isBlank() && displayName.length() <= 120, "Enter a brand name");
+  store.require(!placements.isEmpty() && Set.of("top", "seeds", "pesticides").containsAll(placements),
+                "Choose a valid brand section");
+  String key = displayName.toLowerCase(Locale.ROOT);
+  String uploaded = null;
+  if (file != null && !file.isEmpty()) {
+   store.require(file.getSize() <= 5 * 1024 * 1024, "Choose a logo up to 5 MB");
+   byte[] bytes = file.getBytes();
+   String extension = imageExtension(bytes);
+   String path = "Brands/" + UUID.randomUUID() + "." + extension;
+   writeCarouselMedia(path, bytes, imageContentType(extension));
+   uploaded = carouselMediaUrl(path);
+  }
+  synchronized (store) {
+   Object previous = store.map("brands").get(key);
+   String logo = uploaded;
+   if (logo == null) logo = previous == null ? "" : store.mapper.convertValue(previous, Brand.class).imageUrl();
+   Brand brand = new Brand(displayName, logo, placements.stream().distinct().toList());
+   store.map("brands").put(key, brand);
+   store.save();
+   return brand;
+  }
+ }
+
  private static final List<String> DEAL_FOLDERS=List.of("Cotton","Groundnut","Chilli","Flower");
  private static final List<String> BANNER_FOLDERS=List.of("Deals of the Day","Seasonal Offers","Crop Kits","Top Brands");
  public record DealSlide(String imageUrl,String posterUrl){}
@@ -275,7 +311,7 @@ public class MerchandisingController {
   if(objectName.isBlank()||objectName.length()>1024||objectName.startsWith("/")||objectName.indexOf('\0')>=0)throw new ResponseStatusException(HttpStatus.NOT_FOUND);
   String[] segments=objectName.split("/",-1);
   for(String segment:segments)if(segment.isBlank()||segment.equals(".")||segment.equals(".."))throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-  boolean knownImageFolder=List.of("Categories/","Pest control/","Complete Crop Kit/","Store/","Organic and Natural Farming Kit/","Nutrient Management/","Crop Nutrition/").stream().anyMatch(objectName::startsWith);
+  boolean knownImageFolder=List.of("Brands/","Categories/","Pest control/","Complete Crop Kit/","Store/","Organic and Natural Farming Kit/","Nutrient Management/","Crop Nutrition/").stream().anyMatch(objectName::startsWith);
   boolean productImage = objectName.matches("product-images/(?:[a-z0-9-]{1,80}/){2,4}[a-f0-9-]{36}[.](png|jpg|webp)")
    && PRODUCT_FOLDERS.containsValue(segments[1]);
   boolean dealImage=objectName.matches("Deals of the Day/slide-[1-4]/[a-f0-9-]{36}[.](gif|png)");

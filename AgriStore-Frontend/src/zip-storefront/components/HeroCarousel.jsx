@@ -9,40 +9,53 @@ import {
 } from "lucide-react";
 import { asset } from "../data";
 
-const slides = [
+import { resolveMediaUrl } from "../../commerce/services/api";
+import { featureData } from "../../commerce/services/dealSlides";
+
+const defaultSlides = [
   {
-    image: "home-hero-hd",
-    mobilePosition: "65% center",
-    alt: "Complete agri inputs for healthier crops and higher yields.",
+    image: "hero-farm-renewed",
+    mobilePosition: "40% center",
+    alt: "Farmer inspecting a healthy maize leaf in a sunlit field.",
     lines: ["Healthier Crops.", "Higher Yields."],
     description: "Complete agri inputs for your farm.",
     action: "Shop Farm Inputs",
     to: "/products",
   },
   {
-    image: "fertilizer-hero-hd",
-    mobilePosition: "78% center",
-    alt: "Fertilizers. Nourish your crops for higher yields.",
-    lines: ["Nourish Your Crops.", "Higher Yields."],
+    image: "hero-nutrition-renewed",
+    mobilePosition: "48% center",
+    alt: "Farmer holding a healthy seedling and rich soil beside vegetable rows.",
+    lines: ["Crop Nutrition.", "Better Growth."],
     description: "Nutrition for better growth.",
     action: "Shop Fertilizers",
     to: "/category/fertilizers",
   },
   {
-    image: "catalog-hero-hd",
-    mobilePosition: "80% center",
-    alt: "Crop and farming inputs. Genuine products, delivery and expert support.",
-    lines: ["Crop & Farming", "Inputs"],
-    description: "Everything your farm needs.",
+    image: "hero-harvest-renewed",
+    mobilePosition: "64% center",
+    alt: "Golden rice panicles in a thriving paddy field at sunrise.",
+    lines: ["Farm Inputs.", "For Every Crop."],
+    description: "From sowing to harvest.",
     action: "Explore Products",
     to: "/products",
   },
 ];
-const trackSlides = [slides.at(-1), ...slides, slides[0]];
+
 const DISPLAY_MS = 5000;
 const TRANSITION_MS = 650;
 
-export default function HeroCarousel() {
+export default function HeroCarousel({ banners }) {
+  const managed = featureData.flatMap(([, title, description, action, to], index) => {
+    const image = resolveMediaUrl(banners?.[index + 1]?.imageUrl);
+    return image ? [{ image, managed: true, alt: title, lines: [title], description, action, to: to === "/crop-kits" ? "/crop-kit" : to, mobilePosition: "center" }] : [];
+  });
+  const slides = managed.length ? managed : defaultSlides;
+  return <Carousel key={slides.map(item => item.image).join("|")} slides={slides} />;
+}
+
+function Carousel({ slides }) {
+  const trackSlides = [slides.at(-1), ...slides, slides[0]];
   const [position, setPosition] = useState(1);
   const [animated, setAnimated] = useState(true);
   const [moving, setMoving] = useState(false);
@@ -76,7 +89,7 @@ export default function HeroCarousel() {
   }
 
   useEffect(() => {
-    if (paused || hovered || focused || reducedMotion || moving) return;
+    if (slides.length < 2 || paused || hovered || focused || reducedMotion || moving) return;
     const timer = window.setTimeout(() => {
       movementLock.current = true;
       setAnimated(true);
@@ -130,35 +143,21 @@ export default function HeroCarousel() {
         {trackSlides.map((item, index) => (
           <div
             className="hero-slide"
-            style={{ "--hero-object-position": item.mobilePosition }}
+            style={{ "--hero-mobile-position": item.mobilePosition }}
             key={`${item.image}-${index}`}
             aria-hidden={index !== position}
             inert={index !== position ? true : undefined}
           >
             <img
-              src={asset(item.image)}
+              src={item.managed ? item.image : asset(item.image)}
               alt={item.alt}
               fetchPriority={index === 1 ? "high" : "auto"}
             />
-            {item.image === "home-hero-hd" && (
-              <>
-                <Link
-                  className="hero-hotspot shop-hotspot"
-                  to="/products"
-                  aria-label="Shop Farm Inputs"
-                />
-                <Link
-                  className="hero-hotspot offers-hotspot"
-                  to="/products?collection=Deals%20of%20the%20Day"
-                  aria-label="Explore Offers"
-                />
-              </>
-            )}
-            <div className="mobile-hero-copy">
+            <div className="farm-hero-copy">
               <h1>
                 {item.lines[0]}
                 <br />
-                {item.lines[1]}
+                <span>{item.lines[1]}</span>
               </h1>
               <p>{item.description}</p>
               <Link className="orange-button" to={item.to}>
@@ -168,6 +167,7 @@ export default function HeroCarousel() {
           </div>
         ))}
       </div>
+      {slides.length > 1 && <>
       <button
         className="hero-prev"
         aria-label="Previous banner"
@@ -206,6 +206,7 @@ export default function HeroCarousel() {
       >
         {paused ? <Play size={14} /> : <Pause size={14} />}
       </button>
+      </>}
     </section>
   );
 }
