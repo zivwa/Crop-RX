@@ -14,7 +14,7 @@ const hindi: Record<string, string> = {
   Account: "खाता",
   "Sign in": "साइन इन",
   Search: "खोजें",
-  "Search the AgriStore catalogue": "एग्रीस्टोर में खोजें",
+  "Search the CropRx catalogue": "CropRx में खोजें",
   "Search fertilizers, crops, pests, nutrients...":
     "उर्वरक, फसलें, कीट, पोषक तत्व खोजें...",
   "Weather Report": "मौसम रिपोर्ट",
@@ -114,7 +114,7 @@ const hindi: Record<string, string> = {
     "प्रामाणिक कृषि उत्पाद • ग्राहक द्वारा दिए गए चित्र",
   "Pan-India delivery planned": "पूरे भारत में डिलीवरी शीघ्र",
   "Farm essentials": "खेती के ज़रूरी उत्पाद",
-  "Explore the AgriStore collection": "एग्रीस्टोर संग्रह देखें",
+  "Explore the CropRx collection": "CropRx संग्रह देखें",
   "Search products": "उत्पाद खोजें",
   Language: "भाषा",
   "Seed brands": "बीज ब्रांड",
@@ -144,8 +144,8 @@ const hindi: Record<string, string> = {
   "Category reference": "श्रेणी संदर्भ",
   "Right product - Expert Approved. Right crop - For Better Harvest. Right delivery - Direct to Your Farm. Trusted by lakhs of farmers.":
     "सही उत्पाद - विशेषज्ञों द्वारा अनुमोदित। सही फसल - बेहतर पैदावार। सही डिलीवरी - सीधे आपके खेत तक। लाखों किसानों का भरोसा।",
-  "AgriStore - Boosting yields across all field crops with Gromor Spray, Sponta and Acuspray":
-    "AgriStore - Gromor Spray, Sponta और Acuspray से सभी फसलों की पैदावार बढ़ाएँ।",
+  "CropRx - Boosting yields across all field crops with Gromor Spray, Sponta and Acuspray":
+    "CropRx - Gromor Spray, Sponta और Acuspray से सभी फसलों की पैदावार बढ़ाएँ।",
   "Explore Cotton pests": "कपास के कीट देखें",
   "Cotton pests": "कपास के कीट",
   "Cotton crop": "कपास की फसल",
@@ -208,8 +208,8 @@ const hindi: Record<string, string> = {
   "Stunted growth": "रुका हुआ विकास",
   "Leaf rolling": "पत्तियों का मुड़ना",
   "All farm essentials": "खेती के सभी ज़रूरी उत्पाद",
-  "Discover original product photographs from the supplied AgriStore collection.":
-    "AgriStore संग्रह के मूल उत्पाद चित्र देखें।",
+  "Discover original product photographs from the supplied CropRx collection.":
+    "CropRx संग्रह के मूल उत्पाद चित्र देखें।",
   "Filter products": "उत्पाद फ़िल्टर करें",
   "Sort by": "क्रमबद्ध करें",
   "Featured": "विशेष उत्पाद",
@@ -234,7 +234,7 @@ const hindi: Record<string, string> = {
   "Transparent demo presentation": "पारदर्शी डेमो प्रस्तुति",
   "Fulfilment integration later": "ऑर्डर डिलीवरी सुविधा जल्द",
   "for your crops.": "आपकी फसलों के लिए",
-  "AgriStore service promise": "एग्रीस्टोर की सेवा का वादा",
+  "CropRx service promise": "CropRx की सेवा का वादा",
   "Crop Kits": "फसल किट",
   "CROP CARE GUIDE": "फसल देखभाल मार्गदर्शिका",
   "growth stages": "विकास के चरण",
@@ -401,8 +401,8 @@ const hindi: Record<string, string> = {
     "पूर्वानुमान अधूरा है। फिर कोशिश करें।",
   "No mapped post office found for this PIN. Try a nearby city or use your location.":
     "इस पिन के लिए डाकघर नहीं मिला। पास का शहर या अपना स्थान चुनें।",
-  "AgriStore brings crop care and farm essentials into one shopping experience.":
-    "एग्रीस्टोर फसल देखभाल और खेती के ज़रूरी उत्पाद एक ही स्थान पर लाता है।",
+  "CropRx brings crop care and farm essentials into one shopping experience.":
+    "CropRx फसल देखभाल और खेती के ज़रूरी उत्पाद एक ही स्थान पर लाता है।",
   "Development store · no real payments or deliveries.":
     "विकास संस्करण · वास्तविक भुगतान या डिलीवरी नहीं।",
   "View purchases and track progress": "खरीदारी और डिलीवरी की स्थिति देखें",

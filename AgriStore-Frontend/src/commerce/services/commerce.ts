@@ -54,6 +54,8 @@ export type Order = {
   status: string;
   paymentStatus: string;
   paymentMethod: string;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
   createdAt: string;
 };
 export type Category = {

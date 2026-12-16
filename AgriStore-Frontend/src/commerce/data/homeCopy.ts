@@ -9,7 +9,7 @@ export const homeCopy = {
     signIn: "Sign in",
   },
   search: {
-    label: "Search the AgriStore catalogue",
+    label: "Search the CropRx catalogue",
     placeholder: "Search fertilizers, crops, pests, nutrients...",
     submit: "Search",
     recent: "Recent searches",

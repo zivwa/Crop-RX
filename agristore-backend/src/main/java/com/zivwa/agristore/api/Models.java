@@ -4,9 +4,11 @@ public class Models {
  public record Category(String id,String name,String slug,boolean active,int sortOrder,String description){}
  public record TextItem(String heading,String description){}
  public record Dosage(String cropCategory,String majorTargetCrops,String targetPests,String dosagePerAcre,String waterPerAcre){}
+ public record UseRow(List<String> cells) {}
  public record ProductDetails(String tagline, String howItWorks, String application,
    String dosageGuidance, String cropSuitability, String videoUrl, String labelUrl,
-   List<TextItem> passport, List<TextItem> faqs, String imageFolder, String cropStageId) {
+   List<TextItem> passport, List<TextItem> faqs, String imageFolder, String cropStageId,
+   @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) List<UseRow> dosageTable) {
   public ProductDetails {
    passport = passport == null ? List.of() : List.copyOf(passport);
    faqs = faqs == null ? List.of() : List.copyOf(faqs);

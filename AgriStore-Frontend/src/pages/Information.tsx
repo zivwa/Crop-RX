@@ -28,10 +28,10 @@ export function Information() {
     <main className="standard-page">
       <Heading>
         {app
-          ? "Get the AgriStore App"
+          ? "Get the CropRx App"
           : policies
             ? "Policies & Information"
-            : "About AgriStore"}
+            : "About CropRx"}
       </Heading>
       <section className="panel">
         <h1>
@@ -46,10 +46,10 @@ export function Information() {
             ? "The reference includes Google Play and App Store badges. App listing links must be supplied before launch."
             : policies
               ? "Shipping, returns, privacy, refund and terms documents must be approved by the business before this frontend is launched. No draft policy is represented here as an active agreement."
-              : "AgriStore brings farm inputs, crop guidance and tools into one place. This frontend follows the client supplied design references."}
+              : "CropRx brings farm inputs, crop guidance and tools into one place. This frontend follows the client supplied design references."}
         </p>
         <Link className="button green" to="/support">
-          Contact AgriStore
+          Contact CropRx
         </Link>
       </section>
     </main>

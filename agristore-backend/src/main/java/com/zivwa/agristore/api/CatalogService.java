@@ -75,7 +75,7 @@ public class CatalogService {
  private Map<String,Object> productData(Product p){Map<String,Object> m=new HashMap<>();m.put("sku",p.sku());m.put("name",p.name());m.put("description",p.description());m.put("brand",p.brand());m.put("pricePaise",p.pricePaise());m.put("currency","INR");m.put("active",p.active());m.put("categoryIds",p.categoryIds());m.put("imageUrls",p.imageUrls());m.put("cropTags",p.cropTags());m.put("nutrientTags",p.nutrientTags());m.put("slug",p.slug());m.put("mainSection",p.mainSection());m.put("subCategory",p.subCategory());m.put("technicalContent",p.technicalContent());m.put("classification",p.classification());m.put("toxicity",p.toxicity());m.put("variants",p.variants());m.put("benefits",p.benefits());m.put("dosages",p.dosages());m.put("sprayTimes",p.sprayTimes());m.put("precautions",p.precautions());m.put("pestIds",p.pestIds());m.put("featured",p.featured());m.put("details",new com.fasterxml.jackson.databind.ObjectMapper().convertValue(p.details(),Map.class));return m;}
  public Category saveCategory(String id,Category value){String key=id==null||id.isBlank()?value.slug():id;if(!key.matches("[a-z0-9-]{2,80}"))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid category slug");Category c=new Category(key,value.name(),key,value.active(),value.sortOrder(),value.description());if(firestoreMode())waitFor(db().collection("categories").document(key).set(categoryData(c)));else categories.put(key,c);return c;}
  public void deleteCategory(String id){boolean used=products(true).stream().anyMatch(p->p.categoryIds().contains(id));if(used)throw new ResponseStatusException(HttpStatus.CONFLICT,"Category is assigned to products");if(firestoreMode())waitFor(db().collection("categories").document(id).delete());else categories.remove(id);}
- public Product saveProduct(String id,Product p){
+ public Product prepareProduct(String id,Product p){
   if(p.name()==null||p.name().isBlank()||p.sku()==null||p.sku().isBlank()||p.pricePaise()<0)throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"Name, SKU and nonnegative price are required");
   if(p.categoryIds()==null||p.imageUrls()==null)throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"Category and images arrays required");
   for(String c:p.categoryIds())if(categories(true).stream().noneMatch(v->v.id().equals(c)))throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"Unknown category "+c);
@@ -95,6 +95,11 @@ public class CatalogService {
   long price=p.variants().isEmpty()?p.pricePaise():p.variants().stream().mapToLong(Variant::pricePaise).min().orElse(p.pricePaise());
   Integer stock=p.variants().isEmpty()?(p.availableStock()==null?current:p.availableStock()):p.variants().stream().anyMatch(v->v.stock()==null)?null:p.variants().stream().mapToInt(Variant::stock).sum();
   Product saved=new Product(key,p.sku(),p.name(),p.description(),p.brand(),price,"INR",stock,p.active(),p.categoryIds(),p.imageUrls(),p.cropTags(),p.nutrientTags(),slug,p.mainSection(),p.subCategory(),p.technicalContent(),p.classification(),p.toxicity(),p.variants(),p.benefits(),p.dosages(),p.sprayTimes(),p.precautions(),p.pestIds(),p.featured(),p.seasonTags(),p.offerSections(),p.details());
+  return saved;
+ }
+ public Product saveProduct(String id,Product p){
+  Product saved=prepareProduct(id,p);
+  String key=saved.id();
   if(firestoreMode())waitFor(db().collection("products").document(key).set(productData(saved)));else products.put(key,saved);return saved;
  }
  public void deactivate(String id){Product p=detail(id,true);saveProduct(id,p.withActive(false));}
@@ -108,6 +113,16 @@ public class CatalogService {
  public List<Product> matching(String category,String subCategory,String crop,String pest){return products(false).stream().filter(p->category==null||category.isBlank()||p.categoryIds().contains(category)).filter(p->subCategory==null||subCategory.isBlank()||subCategory.equals(p.subCategory())).filter(p->crop==null||crop.isBlank()||p.cropTags().contains(crop)).filter(p->pest==null||pest.isBlank()||p.pestIds().contains(pest)).toList();}
  private void validateDetails(ProductDetails details) {
   if (details == null) return;
+  var table = details.dosageTable();
+  if (table != null && !table.isEmpty()) {
+   int width = table.get(0)==null || table.get(0).cells()==null ? 0 : table.get(0).cells().size();
+   if (width < 2 || width > 12 || table.size()<2 || table.size()>101 ||
+       table.stream().anyMatch(row -> row==null || row.cells()==null || row.cells().size()!=width ||
+         row.cells().stream().anyMatch(cell -> cell==null || cell.length()>500) ||
+         row.cells().stream().allMatch(String::isBlank)) ||
+       table.get(0).cells().stream().anyMatch(String::isBlank))
+    throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"How to Use needs 2-12 headings, 1-100 nonempty rows and up to 500 characters per cell.");
+  }
   for (String url : Arrays.asList(details.videoUrl(), details.labelUrl())) {
    if (url == null || url.isBlank()) continue;
    try {

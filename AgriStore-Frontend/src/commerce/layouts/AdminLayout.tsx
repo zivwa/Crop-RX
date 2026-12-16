@@ -54,7 +54,8 @@ export default function AdminLayout() {
     <div className="admin-shell">
       <aside className="admin-sidebar">
         <Link to="/" className="admin-logo">
-          AgriStore <small>Administration</small>
+          <img src="/storefront-assets/croprx-logo.webp" alt="CropRx" width="156" height="44" style={{background:"white", borderRadius:6, padding:4, maxWidth:"100%", height:"auto"}} />
+          <small>Administration</small>
         </Link>
         <nav aria-label="Admin navigation">
           {routes.map(({ to, label, icon: Icon, end }) => (
@@ -121,7 +122,7 @@ export default function AdminLayout() {
       </aside>
       <div className="admin-content">
         <div className="admin-top">
-          <strong>AgriStore Management</strong>
+          <strong>CropRx Management</strong>
           <span>{user?.email}</span>
         </div>
         <Outlet />

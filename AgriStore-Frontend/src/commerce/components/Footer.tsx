@@ -9,7 +9,7 @@ export default function Footer() {
       <div className="container footer-grid">
         <div>
           <Brand />
-          <p>{t("AgriStore brings crop care and farm essentials into one shopping experience.")}</p>
+          <p>{t("CropRx brings crop care and farm essentials into one shopping experience.")}</p>
           <FooterSocialLinks includeYouTube={false} />
           <small>{t("Development store · no real payments or deliveries.")}</small>
         </div>
@@ -35,7 +35,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="container footer-bottom">
-        &copy; {new Date().getFullYear()} AgriStore - Development by ZIVWA Global
+        &copy; {new Date().getFullYear()} CropRx - Development by ZIVWA Global
         Solutions
       </div>
     </footer>

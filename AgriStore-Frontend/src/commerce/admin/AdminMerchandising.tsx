@@ -405,6 +405,9 @@ export function ProductEditor({
     setImageError("");
     try {
       const imageUrls = [...p.imageUrls];
+      if (pendingImages.length) {
+        await api.post("/admin/products/validate", payload, { params: { files: pendingImages.length } });
+      }
       for (const file of pendingImages) {
         setUploadingImage(file.name);
         try {
@@ -424,7 +427,7 @@ export function ProductEditor({
       else await api.post("/admin/products", product);
       onSaved();
     } catch (e) {
-      setError(messageFor(e));
+      setError("Product save did not complete. Keep the form open and retry. " + messageFor(e));
     } finally {
       setBusy(false);
     }
@@ -755,6 +758,7 @@ export function ProductEditor({
         </div>
         {textGroup("benefits", "Key Highlights")}
         <h3>How to Use</h3>
+        <UseTable rows={details.dosageTable ?? []} change={rows => setDetail("dosageTable", rows)} />
         <div className="merch-form-grid">
           {detailText("application", "Application instructions")}
           {detailText("dosageGuidance", "Dosage guidance")}
@@ -1096,4 +1100,34 @@ function SectionProducts({ section }: { section: string }) {
       </div>
     </section>
   );
+}
+
+type UseRows = { cells: string[] }[];
+function UseTable({ rows, change }: { rows: UseRows; change: (rows: UseRows) => void }) {
+  const headings = rows[0]?.cells ?? [];
+  const width = headings.length;
+  if (!width) return <button type="button" onClick={() => change([
+    { cells: ["Product", "Formulation", "Recommended dose per litre of water", "Recommended dose per acre"] },
+    { cells: ["", "", "", ""] },
+  ])}>+ Add How to Use table</button>;
+  return <fieldset style={{minWidth: 0, maxWidth: "100%"}}>
+    <legend>How to Use table</legend>
+    <p>Edit headings in the first row. Scroll sideways for more columns.</p>
+    <div style={{overflowX:"auto"}}>
+      <table style={{width:"100%"}}><tbody>
+        {rows.map(({cells}, r) => <tr key={r}>
+          {cells.map((cell,c) => <td key={c} style={{minWidth:170, padding:4}}>
+            <textarea rows={2} required={!r} maxLength={500} value={cell}
+              aria-label={r ? "Row "+r+", "+headings[c] : "Heading "+(c+1)}
+              onChange={e => change(rows.map((row,i) => i===r ? {cells: cells.map((v,j)=>j===c ? e.target.value : v)} : row))}/>
+            {!r && width>2 && <button type="button" onClick={()=>change(rows.map(row=>({cells:row.cells.filter((_,j)=>j!==c)})))}>Remove column {c+1}</button>}
+          </td>)}
+          <td>{r>0 && rows.length>2 && <button type="button" onClick={()=>change(rows.filter((_,i)=>i!==r))}>Remove row {r}</button>}</td>
+        </tr>)}
+      </tbody></table>
+    </div>
+    <button type="button" disabled={rows.length>=101} onClick={()=>change([...rows,{cells:Array(width).fill("")}])}>+ Add row</button>
+    <button type="button" disabled={width>=12} onClick={()=>change(rows.map(row=>({cells:[...row.cells,""]})))}>+ Add column</button>
+    <button type="button" onClick={()=>change([])}>Remove table</button>
+  </fieldset>;
 }

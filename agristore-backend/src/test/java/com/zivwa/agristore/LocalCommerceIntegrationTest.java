@@ -145,15 +145,32 @@ class LocalCommerceIntegrationTest {
    {"email":"owner@example.test","password":"Test-Admin-Password-2026"}
    """),200);
   var input=(com.fasterxml.jackson.databind.node.ObjectNode)json.readTree("""
-   {"sku":"LAYOUT-TEST","name":"Layout test","pricePaise":1000,"active":true,"mainSection":"seeds",
+   {"sku":"LAYOUT-TEST","name":"Layout test","pricePaise":1000,"active":true,"mainSection":"categories","subCategory":"seeds",
+    "imageUrls":[],
     "categoryIds":["seeds"],"details":{"tagline":"Short overview","application":"Label instructions",
+    "dosageTable":[{"cells":["Product","Pack"]},{"cells":["Test seed","100 g"]}],
     "passport":[{"heading":"Manufacturer","description":"Test manufacturer"}],
     "faqs":[{"heading":"Where is the label?","description":"On the package."}]}}
    """);
   String authorization="Bearer "+session.get("token").asText();
+  mvc.perform(post("/api/v1/admin/products/validate?files=1").header("Authorization",authorization)
+   .contentType("application/json").content(input.toString())).andExpect(status().isOk());
+  var png = new java.io.ByteArrayOutputStream();
+  javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(2,2,1),"png",png);
+  var file=new org.springframework.mock.web.MockMultipartFile("file","seed.png","image/png",png.toByteArray());
+  var image=call(multipart("/api/v1/admin/media").file(file).header("Authorization",authorization)
+   .param("section","categories").param("type","seeds").param("product","seed-test"),200).get("url").asText();
+  assertTrue(java.net.URLDecoder.decode(image,java.nio.charset.StandardCharsets.UTF_8).contains("Categories/Seeds/seed-test/"));
+  input.putArray("imageUrls").add(image);
   var created=call(post("/api/v1/admin/products").header("Authorization",authorization)
    .contentType("application/json").content(input.toString()),200);
   String id=created.get("id").asText();
+  var published=call(get("/api/v1/products/"+id),200);
+  assertEquals("seeds",published.at("/categoryIds/0").asText());
+  assertEquals("100 g",published.at("/details/dosageTable/1/cells/1").asText());
+  assertEquals(image,published.at("/imageUrls/0").asText());
+  mvc.perform(post("/api/v1/admin/products/validate?files=1").header("Authorization",authorization)
+   .contentType("application/json").content(input.toString())).andExpect(status().isConflict());
   assertEquals("Short overview",call(get("/api/v1/products/"+id),200).at("/details/tagline").asText());
   var updated=((com.fasterxml.jackson.databind.node.ObjectNode)created).deepCopy();
   updated.put("availableStock",5);

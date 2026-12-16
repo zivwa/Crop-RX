@@ -117,10 +117,10 @@ export default function Header() {
         <div className="header-main">
           <Link to="/" className="brand">
             <ResilientImage
-              src={asset("agristore-header-logo")}
-              alt="AgriStore — Better Crops, Healthier Tomorrow."
-              width={636}
-              height={150}
+              src="/storefront-assets/croprx-logo.webp"
+              alt="CropRx"
+              width={300}
+              height={84}
             />
           </Link>
           <nav className={mobile ? "mobile-open" : ""}>

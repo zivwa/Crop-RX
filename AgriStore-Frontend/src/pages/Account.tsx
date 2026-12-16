@@ -28,7 +28,7 @@ export function Account() {
       <section className="panel">
         <UserRound size={38} />
         <h1>
-          {register ? "Create Your AgriStore Account" : "Sign In to AgriStore"}
+          {register ? "Create Your CropRx Account" : "Sign In to CropRx"}
         </h1>
         <p>Manage orders, your farm and saved products.</p>
         <form
@@ -76,7 +76,7 @@ export function Account() {
         >
           {register
             ? "Already have an account? Sign In"
-            : "New to AgriStore? Register"}
+            : "New to CropRx? Register"}
         </button>
         <p className="muted">Passwords are not stored by this preview.</p>
       </section>

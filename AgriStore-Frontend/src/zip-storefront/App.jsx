@@ -1,5 +1,5 @@
 import { useAuth } from "../commerce/auth/AuthContext";
-import { customerApi } from "../commerce/customer/api";
+import { customerApi, customerError } from "../commerce/customer/api";
 import { guestCart, setGuestCart } from "../commerce/services/commerce";
 import { matchesCategory, matchesStage } from "../lib/catalogue";
 import { matchesPlacement } from "../lib/placement";
@@ -158,7 +158,10 @@ function StoreProvider({ children }) {
     if (!id.includes("::") && first) id += "::" + first.sku;
     const view = byId(id);
     const product = view && { ...view.record, id, pricePaise: Math.round(view.price * 100) };
-    if (!product) return false;
+    if (!product) {
+      setToast("This pack is unavailable. Choose another size.");
+      return false;
+    }
     try {
       if (user) {
         const { items } = await customerApi.add(id, qty);
@@ -173,7 +176,7 @@ function StoreProvider({ children }) {
       setToast(`${product.name} added to your cart`);
       return true;
     } catch (error) {
-      setToast(error.message || "Could not update your cart.");
+      setToast(customerError(error));
       return false;
     }
   }
@@ -937,14 +940,32 @@ function CropKitBanner() {
 }
 
 function CropSection({ full = false }) {
+  const track = useRef(null);
+  const [edges, setEdges] = useState([true, true]);
+  function measure() {
+    const el = track.current;
+    if (el) setEdges([el.scrollLeft < 1, el.scrollLeft + el.clientWidth >= el.scrollWidth - 1]);
+  }
+  function slide(direction) {
+    const el = track.current;
+    el.scrollBy({left: direction * el.clientWidth, behavior: "smooth"});
+  }
   const { crops } = useCatalogue();
+  useEffect(() => {
+    if (!track.current || full) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(track.current);
+    measure();
+    return () => observer.disconnect();
+  }, [crops.length, full]);
   if (!crops.length) return null;
   return (
     <section className="crop-section">
       <SectionTitle to={full ? null : "/crops"} link="View All Crops">
         Shop by Crop
       </SectionTitle>
-      <div className="crop-grid">
+      <div className="crop-window">
+      <div ref={track} onScroll={full ? undefined : measure} className={full ? "crop-grid" : "crop-grid crop-track"}>
         {crops.map((c) => (
           <Link key={c.id} to={`/crop-kit?crop=${encodeURIComponent(c.slug)}`}>
             <ResilientImage loading="lazy" src={resolveMediaUrl(c.imageUrl)} alt="" />
@@ -952,6 +973,11 @@ function CropSection({ full = false }) {
 
           </Link>
         ))}
+      </div>
+      {!full && !(edges[0] && edges[1]) && <>
+        <button className="crop-arrow previous" aria-label="Previous crops" disabled={edges[0]} onClick={()=>slide(-1)}><ChevronLeft size={18}/></button>
+        <button className="crop-arrow next" aria-label="Next crops" disabled={edges[1]} onClick={()=>slide(1)}><ChevronRight size={18}/></button>
+      </>}
       </div>
     </section>
   );
@@ -1610,11 +1636,12 @@ function ProductPage() {
               <h2>Application guidance</h2>
               <p>{p.details?.application}</p>
               <p>{p.details?.dosageGuidance}</p>
-              {p.details?.dosageTable?.length > 0 && <table><tbody>
-                {p.details.dosageTable.map(({ cells }, row) => <tr key={row}>
+              {p.details?.dosageTable?.length > 0 && <div className="usage-scroll" tabIndex={0} role="region" aria-label="How to Use table">
+                <table><thead><tr>{p.details.dosageTable[0].cells.map((cell,i)=><th scope="col" key={i}>{cell}</th>)}</tr></thead>
+                <tbody>{p.details.dosageTable.slice(1).map(({ cells }, row) => <tr key={row}>
                   {cells.map((cell, column) => <td key={column}>{cell}</td>)}
                 </tr>)}
-              </tbody></table>}
+              </tbody></table></div>}
               {p.details?.labelUrl && <a href={p.details.labelUrl}>Official product label</a>}
             </div>
           ) : tab === "Specifications" ? (

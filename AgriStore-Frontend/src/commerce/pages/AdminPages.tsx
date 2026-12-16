@@ -30,7 +30,7 @@ function ListSearch({ label, onSearch }: { label: string; onSearch: (value: stri
 }
 
 export function AdminOverview({ reports = false }: { reports?: boolean }) {
-  const resource = useResource<Report>("/admin/reports");
+  const resource = useResource<Report>("/admin/reports", 20000);
   const data = resource.data;
   return (
     <section className="commerce-page admin-page">
@@ -349,7 +349,7 @@ const transitions: Record<string, string[]> = {
   PAYMENT_PENDING: ["CANCELLED"],
 };
 export function AdminOrders() {
-  const resource = useResource<Order[]>("/admin/orders");
+  const resource = useResource<Order[]>("/admin/orders", 15000);
   const [selected, setSelected] = useState<string | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -371,11 +371,11 @@ export function AdminOrders() {
     }
   }
   const [query, setQuery] = useState("");
-  const matches = resource.data?.filter(o => [o.id, o.address.name, o.address.phone, o.address.city, o.address.postalCode, o.status.replaceAll("_", " ")].join(" ").toLowerCase().includes(query));
+  const matches = resource.data?.slice().sort((a,b) => b.createdAt.localeCompare(a.createdAt)).filter(o => [o.id, o.razorpayOrderId, o.razorpayPaymentId, o.paymentMethod, o.paymentStatus, o.address.name, o.address.phone, o.address.city, o.address.postalCode, o.status.replaceAll("_", " ")].join(" ").toLowerCase().includes(query));
   return (
     <section className="commerce-page admin-page">
       <h1>Manage orders</h1>
-      <ListSearch label="Search by order, recipient, phone, city or status" onSearch={setQuery} />
+      <ListSearch label="Search by order, payment ID, recipient, phone, city or status" onSearch={setQuery} />
       {query && matches?.length === 0 && <p role="status">No matches found.</p>}
       <Feedback error={error} />
       <Pending {...resource} retry={resource.reload} />
@@ -398,12 +398,14 @@ export function AdminOrders() {
               <strong>{money(o.totalPaise)}</strong>
             </div>
             <p>
-              {o.address.name} · {o.paymentMethod} ·{" "}
+              {o.address.name} · {o.paymentMethod === "RAZORPAY_TEST" ? "Razorpay (test)" : o.paymentMethod} ·{" "}
               {o.paymentStatus.replaceAll("_", " ")}
             </p>
             {selected === o.id && (
               <div className="order-expanded">
                 <p className="order-reference">{o.id}</p>
+                {o.razorpayOrderId && <p>Razorpay order ID · {o.razorpayOrderId}</p>}
+                {o.razorpayPaymentId && <p>Razorpay payment ID · {o.razorpayPaymentId}</p>}
                 <p>
                   {o.address.line1}, {o.address.city}, {o.address.state}{" "}
                   {o.address.postalCode}

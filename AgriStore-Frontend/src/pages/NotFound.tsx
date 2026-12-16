@@ -25,7 +25,7 @@ export function NotFound() {
     <main className="standard-page empty-state">
       <Sprout size={52} />
       <h1>We couldn't find that page</h1>
-      <p>Head back to AgriStore to continue exploring.</p>
+      <p>Head back to CropRx to continue exploring.</p>
       <Link className="button green" to="/">
         Back to Home
       </Link>

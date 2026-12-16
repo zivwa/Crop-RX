@@ -438,7 +438,7 @@ export default function Shop({
         </section>
         <aside className="shop-sidebar">
           <section className="why-buy">
-            <h2>Why Buy from AgriStore?</h2>
+            <h2>Why Buy from CropRx?</h2>
             {[
               [
                 ShieldCheck,

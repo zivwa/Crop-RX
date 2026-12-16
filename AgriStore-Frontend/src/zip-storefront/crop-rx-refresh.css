@@ -513,3 +513,29 @@
   overflow-wrap: anywhere;
   text-align: center;
 }
+
+.zip-storefront .crop-window { position:relative; min-width:0 }
+.zip-storefront .crop-grid.crop-track {
+  --count:7; --space:15px;
+  display:grid; grid-template-columns:none; grid-template-rows:repeat(2,auto);
+  grid-auto-flow:column; gap:var(--space);
+  grid-auto-columns:calc((100% + var(--space)) / var(--count) - var(--space));
+  overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; padding-block:3px;
+}
+.zip-storefront .crop-track > a:nth-child(n) {display:block; grid-column:auto; scroll-snap-align:start}
+.zip-storefront .crop-track > a:last-child > img {height:auto; aspect-ratio:1.42}
+.zip-storefront .crop-arrow {
+  position:absolute; top:50%; transform:translateY(-50%); width:34px; height:34px;
+  display:grid; place-items:center; border:1px solid #c8d7c9; background:white;
+  color:#00554b; border-radius:50%; box-shadow:0 2px 6px #122c1f26; z-index:2;
+}
+.zip-storefront .crop-arrow:disabled {opacity:.5;cursor:default}
+.zip-storefront .crop-arrow.previous {left:-10px}
+.zip-storefront .crop-arrow.next {right:-10px}
+@media(max-width:1100px){.zip-storefront .crop-grid.crop-track{--count:5}}
+@media(max-width:800px){.zip-storefront .crop-grid.crop-track{--count:3;--space:9px}}
+@media(max-width:480px){.zip-storefront .crop-grid.crop-track{--count:2}}
+.zip-storefront .usage-scroll {overflow:auto; max-width:100%; margin:16px 0}
+.zip-storefront .usage-scroll table {width:100%; border-collapse:collapse}
+.zip-storefront .usage-scroll :is(th,td) {border:1px solid #b5c7bc; padding:12px; min-width:130px; text-align:left; white-space:pre-wrap; overflow-wrap:anywhere}
+.zip-storefront .usage-scroll th {background:#e8f3ee; color:#004e40}

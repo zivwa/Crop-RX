@@ -24,7 +24,7 @@ export default function CommerceLayout() {
           <a
             className="floating-whatsapp"
             href={whatsAppHref(
-              "Hello AgriStore, I have a question about your products. " +
+              "Hello CropRx, I have a question about your products. " +
                 window.location.href,
             )}
             target="_blank"

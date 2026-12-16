@@ -1,6 +1,6 @@
 import { ResilientImage } from "./ResilientImage";
 import { Link } from "react-router-dom";
-import { Sprout, Phone, Mail, MapPin } from "lucide-react";
+import { Phone, Mail, MapPin } from "lucide-react";
 import { asset } from "../data/catalogue";
 import { useLanguage } from "../context/Language";
 const socialLinks = [
@@ -43,10 +43,7 @@ export default function Footer() {
       <div className="footer-inner">
         <div className="footer-brand">
           <Link to="/" className="footer-logo">
-            <Sprout size={44} />
-            <span>
-              AgriStore<small>{t("Better Crops. Healthier Tomorrow.")}</small>
-            </span>
+            <img src="/storefront-assets/croprx-logo.webp" alt="CropRx" width="168" height="47" style={{background:"white", borderRadius:6, padding:4}} />
           </Link>
           <p>
             {t(
@@ -81,7 +78,7 @@ export default function Footer() {
             ],
           ],
           [
-            "About AgriStore",
+            "About CropRx",
             [
               "About Us",
               "Our Promise",
@@ -115,7 +112,7 @@ export default function Footer() {
           </div>
         ))}
         <div className="footer-app">
-          <b>{t("Get the AgriStore App")}</b>
+          <b>{t("Get the CropRx App")}</b>
           <p>{t("Shop, get crop alerts and expert tips on the go.")}</p>
           <div>
             <Link to="/app">
@@ -134,7 +131,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="footer-bottom">
-        <span>© 2026 AgriStore. All Rights Reserved.</span>
+        <span>© 2026 CropRx. All Rights Reserved.</span>
         <Link to="/policies">{t("Privacy Policy")}</Link>
         <Link to="/policies">{t("Terms & Conditions")}</Link>
         <Link to="/policies">{t("Refund Policy")}</Link>

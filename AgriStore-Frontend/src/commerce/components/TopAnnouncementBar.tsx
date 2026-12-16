@@ -38,7 +38,7 @@ export default function TopAnnouncementBar({ className = "" }: { className?: str
   const [paused, setPaused] = useState(false);
 
   return (
-    <div className={`service-announcement ${className}`} role="region" aria-label="AgriStore service and support links">
+    <div className={`service-announcement ${className}`} role="region" aria-label="CropRx service and support links">
       <div className="service-announcement-desktop">
         {announcementItems.map((item) => <AnnouncementContent key={item.id} item={item} />)}
       </div>

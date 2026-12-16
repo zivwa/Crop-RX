@@ -43,7 +43,7 @@ export default function MobileNav() {
       <a
         className="mobile-support-link"
         href={supportPhoneHref}
-        aria-label={`Call AgriStore support at ${supportPhoneLabel}`}
+        aria-label={`Call CropRx support at ${supportPhoneLabel}`}
       >
         <Phone size={20} aria-hidden="true" />
         <span>Call</span>

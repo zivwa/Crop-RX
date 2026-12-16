@@ -170,7 +170,7 @@ const hindi: Record<string, string> = {
   Rain: "बारिश",
   "Farm Tools": "कृषि उपकरण",
   Support: "सहायता",
-  "About AgriStore": "एग्रीस्टोर के बारे में",
+  "About CropRx": "CropRx के बारे में",
   "By Crop": "फसल के अनुसार",
   "By Season": "मौसम के अनुसार",
   "Crop Care Guide": "फसल देखभाल मार्गदर्शिका",
@@ -187,7 +187,7 @@ const hindi: Record<string, string> = {
   "Better Crops. Healthier Tomorrow.": "बेहतर फसलें। स्वस्थ कल।",
   "Your one-stop online store for seeds, fertilizers, pesticides, crop nutrition and farm tools.":
     "बीज, उर्वरक, कीटनाशक, फसल पोषण और कृषि उपकरणों की ऑनलाइन दुकान।",
-  "Get the AgriStore App": "एग्रीस्टोर ऐप पाएं",
+  "Get the CropRx App": "CropRx ऐप पाएं",
   "Shop, get crop alerts and expert tips on the go.":
     "खरीदें और फसल की जानकारी व विशेषज्ञ सुझाव पाएं।",
   "Privacy Policy": "गोपनीयता नीति",

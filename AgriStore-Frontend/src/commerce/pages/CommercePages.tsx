@@ -38,7 +38,7 @@ import "./commerce.css";
 import "./commerce-enhancements.css";
 import { useLanguage } from "../../context/Language";
 
-export function useResource<T>(path: string | null) {
+export function useResource<T>(path: string | null, refreshMs = 0) {
   const [data, setData] = useState<T | null>(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
@@ -47,8 +47,10 @@ export function useResource<T>(path: string | null) {
   useEffect(() => {
     let active = true;
     setError("");
-    setData(null);
-    setLoading(true);
+    if (!refreshMs) {
+      setData(null);
+      setLoading(true);
+    }
     if (!path) {
       setLoading(false);
       return;
@@ -67,7 +69,17 @@ export function useResource<T>(path: string | null) {
     return () => {
       active = false;
     };
-  }, [path, version]);
+  }, [path, version, refreshMs]);
+  useEffect(() => {
+    if (!path || !refreshMs) return;
+    const refresh = () => { if (!document.hidden) reload(); };
+    const timer = window.setInterval(refresh, refreshMs);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [path, refreshMs, reload]);
   return { data, loading, error, reload };
 }
 export function Feedback({
@@ -742,7 +754,7 @@ export function CheckoutPage() {
   const { t } = useLanguage();
   const addresses = useResource<Address[]>("/addresses"),
     cart = useResource<Cart>("/cart"),
-    store = useResource<{ settings: StoreSettings; testPayments: boolean }>(
+    store = useResource<{ settings: StoreSettings; testPayments: boolean; razorpayTest: boolean }>(
       "/store",
     );
   type Quote = {
@@ -859,19 +871,20 @@ export function CheckoutPage() {
                     <small>{t("Pay when your order arrives")}</small>
                   </span>
                 </label>
-                <label className={method === "ONLINE" ? "selected" : ""}>
+                <label className={method === "RAZORPAY_TEST" ? "selected" : ""}>
                   <input
                     type="radio"
                     name="paymentMethod"
-                    value="ONLINE"
-                    disabled
-                    checked={false}
+                    value="RAZORPAY_TEST"
+                    disabled={!store.data.razorpayTest}
+                    checked={method === "RAZORPAY_TEST"}
+                    onChange={() => setMethod("RAZORPAY_TEST")}
                   />
                   <CreditCard size={23} />
                   <span>
                     <strong>Online payment</strong>
                     <small>
-                      Unavailable until a payment provider is configured
+                      {store.data.razorpayTest ? "Razorpay test mode · No real charges. Choose Netbanking to test. QR scanning requires live mode." : "Online payments are currently unavailable"}
                     </small>
                   </span>
                 </label>
@@ -963,7 +976,7 @@ export function CheckoutPage() {
               >
                 {busy
                   ? "Placing order…"
-                  : method === "TEST"
+                  : method === "RAZORPAY_TEST" ? "Continue to Razorpay (test)" : method === "TEST"
                     ? "Continue to test payment"
                     : t("Place order")}
               </button>
@@ -1033,6 +1046,27 @@ export function OrderDetailPage({
     [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   const o = resource.data;
+  async function razorpay(checkOnly = false) {
+    if (!o) return;
+    setBusy(true);
+    setError("");
+    try {
+      const path = `/orders/${o.id}/razorpay`;
+      const {data: options} = await api.post(path);
+      const callback = checkOnly ? {} : await openRazorpay(options);
+      const {data} = await api.post<Order>(path + "/verify", callback);
+      if (data.paymentStatus === "PAID") {
+        navigate("/order-success/"+o.id, {replace:true});
+        resource.reload();
+      } else {
+        setError("Payment not confirmed yet. If you completed payment, check status before retrying.");
+      }
+    } catch (e) {
+      setError(e instanceof Error && e.name === "CheckoutError" ? e.message : messageFor(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   async function pay(success: boolean) {
     if (!o) return;
     setBusy(true);
@@ -1053,7 +1087,7 @@ export function OrderDetailPage({
     <CustomerArea
       title={
         payment
-          ? "Test payment"
+          ? "Payment"
           : confirmation
             ? "Order confirmation"
             : "Order details"
@@ -1114,7 +1148,17 @@ export function OrderDetailPage({
             <br />
             {o.address.phone}
           </p>
-          {o.status === "PAYMENT_PENDING" && (
+          {o.status === "PAYMENT_PENDING" && o.paymentMethod === "RAZORPAY_TEST" && (
+            <div className="payment-actions">
+              <p><strong>Test mode · No real charges.</strong> Skip the QR code. Choose Netbanking, select a bank and click Success on the demo page.</p>
+              <p>If Razorpay offers a UPI ID field, enter <code>success@razorpay</code>. No UPI PIN is needed.</p>
+              <div className="button-row">
+                <button type="button" className="primary-button" disabled={busy} onClick={() => razorpay()}>Pay with Razorpay (test)</button>
+                <button type="button" disabled={busy} onClick={() => razorpay(true)}>Check payment status</button>
+              </div>
+            </div>
+          )}
+          {o.status === "PAYMENT_PENDING" && o.paymentMethod === "TEST" && (
             <div className="payment-actions">
               <p className="environment-note">
                 This is a payment simulation. No card details or money are
@@ -1231,4 +1275,23 @@ export function ContactPage() {
       </form>
     </section>
   );
+}
+
+type RazorpayResponse = { razorpay_order_id:string; razorpay_payment_id:string; razorpay_signature:string };
+type RazorpayWindow = Window & { Razorpay?: new (options:object) => {open:()=>void} };
+async function openRazorpay(options:object) {
+  const browser = window as RazorpayWindow;
+  if (!browser.Razorpay) {
+    await new Promise<void>((resolve,reject) => {
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => resolve();
+      script.onerror = () => reject(Object.assign(new Error("Could not load Razorpay. Please retry."), {name:"CheckoutError"}));
+      document.head.appendChild(script);
+    });
+  }
+  return new Promise<RazorpayResponse | object>((resolve) => {
+    const Checkout = browser.Razorpay!;
+    new Checkout({...options, name:"CropRx", handler:resolve, modal:{ondismiss:()=>resolve({})}}).open();
+  });
 }

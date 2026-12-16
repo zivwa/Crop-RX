@@ -219,7 +219,7 @@ function FirebaseAuthForm({ mode }: { mode: "login" | "register" | "reset" }) {
     mode === "login"
       ? (location.pathname === "/admin/login" ? "Administrator login" : "Log in")
       : mode === "register"
-        ? "Create your AgriStore account"
+        ? "Create your CropRx account"
         : "Reset password";
   return (
     <section className="container auth-panel" aria-labelledby="auth-title">

@@ -24,12 +24,9 @@ import "./storefront.css";
 
 function Logo({ footer = false }) {
   return (
-    <Link className="logo" to="/" aria-label="AgriStore home">
-      <img src={asset(footer ? "footer-leaf" : "logo-leaf")} alt="" />
-      <span>
-        Agri<span className="logo-store">Store</span>
-        <small>Better Inputs. Higher Yields.</small>
-      </span>
+    <Link className="logo" to="/" aria-label="CropRx home">
+      <img src="/storefront-assets/croprx-logo.webp" alt="CropRx"
+        style={{width:168, height:"auto", background:footer ? "white" : undefined, borderRadius:6}} />
     </Link>
   );
 }
@@ -249,7 +246,7 @@ function TrustStrip() {
         ],
         [
           Headphones,
-          <>AgriStore<small>Customer support</small></>,
+          <>CropRx<small>Customer support</small></>,
         ],
         [
           Sprout,
@@ -439,7 +436,7 @@ export function StorefrontLayout() {
         {[
           ["Shop", [["All Products", "/products"], ["Seeds", "/category/seeds"], ["Crop Kits", "/crop-kit"]]],
           ["Help", [["Contact us", "/support"], ["Orders", "/my-orders"], ["Store policies", "/policies"]]],
-          ["AgriStore", [["About us", "/about"], ["Account", "/account"], ["Admin", "/admin"]]],
+          ["CropRx", [["About us", "/about"], ["Account", "/account"], ["Admin", "/admin"]]],
         ].map(([title, links]) => (
           <div key={title} className="footer-column">
             <h3>{title}</h3>

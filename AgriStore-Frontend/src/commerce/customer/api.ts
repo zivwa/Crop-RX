@@ -7,8 +7,10 @@ export const customerApi = {
   cart: async (signal?: AbortSignal) =>
     adapt((await api.get<StoreCart>("/cart", { signal })).data),
   add: async (productId: string, quantity = 1) => {
-    const current=adapt((await api.get<StoreCart>("/cart")).data).items.find(i=>i.productId===productId)?.quantity||0;
-    return adapt((await api.put<StoreCart>("/cart/items", { productId, quantity:current+quantity })).data);
+    const [id, variantSku] = productId.split("::", 2);
+    const { data } = await api.post<StoreCart>("/cart/items", { productId: id, variantSku, quantity });
+    window.dispatchEvent(new Event("agristore:cart-updated"));
+    return adapt(data);
   },
   quantity: async (productId: string, quantity: number) =>
     adapt((await api.put<StoreCart>("/cart/items", { productId, quantity })).data),
