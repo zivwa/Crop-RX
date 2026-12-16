@@ -7,7 +7,6 @@ import {
   Check,
   ScanSearch,
   Sprout,
-  Headphones,
   ChevronDown,
   SlidersHorizontal,
 } from "lucide-react";
@@ -15,7 +14,7 @@ import { linkedGuides } from "../crop-kit-data";
 import { resolveMediaUrl } from "../../commerce/services/api";
 import { ResilientImage } from "../../components/ResilientImage";
 
-export default function PestExplorer({ crops, records, ready, renderProduct, getProducts, onAskExpert }) {
+export default function PestExplorer({ crops, records, ready, renderProduct, getProducts }) {
   const [params, setParams] = useSearchParams();
   const requested = params.get("crop")?.toLowerCase();
   const crop = crops.find(c => [c.slug, c.name].some(value => value?.toLowerCase() === requested)) ?? crops[0];
@@ -49,10 +48,6 @@ export default function PestExplorer({ crops, records, ready, renderProduct, get
           <h1>Pest Control</h1>
           <p>Choose your crop. Compare the signs. Find the next step.</p>
         </div>
-        <button className="outline-button" onClick={onAskExpert}>
-          <Headphones size={17} />
-          Ask an Expert
-        </button>
       </div>
       <section
         className="pest-explorer panel"
@@ -139,9 +134,6 @@ export default function PestExplorer({ crops, records, ready, renderProduct, get
               <div className="pest-detail-empty">
                 <Sprout size={35} />
                 <h2>No guides listed for {crop.name} yet</h2>
-                <button type="button" className="outline-button" onClick={onAskExpert}>
-                  <Headphones size={17} /> Ask an Expert
-                </button>
               </div>
             )}
           </aside>

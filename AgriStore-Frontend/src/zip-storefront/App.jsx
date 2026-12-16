@@ -106,11 +106,12 @@ function StoreProvider({ children }) {
       discount: product.mrp > product.price ? Math.round(100 * (1 - product.price / product.mrp)) : 0,
     };
   });
-  const categories = catalogue.categories.filter(c => c.active !== false).map(c => {
-    const slug = c.slug || c.id;
-    const art = artwork.find(item => item.slug === (slug === "nutrients" ? "nutrition" : slug));
-    const image = art?.image || products.find(p => p.record.categoryIds?.includes(c.id))?.image || asset("logo-leaf");
-    return { ...c, slug, image, navIcon: art?.navIcon || image, to: "/category/" + encodeURIComponent(slug) };
+  const categories = artwork.flatMap(({ name, slug, image, navIcon }) => {
+    const id = slug === "nutrition" ? "nutrients" : slug;
+    const category = catalogue.categories.find(c => c.active !== false && (c.id === id || c.slug === id));
+    if (!category) return [];
+    const route = category.slug || category.id;
+    return [{ ...category, name, slug: route, image, navIcon, to: "/category/" + encodeURIComponent(route) }];
   });
   const byId = (key) => {
     const [id, sku] = key.split("::");
@@ -988,6 +989,9 @@ function titleFromSlug(slug) {
 }
 
 function matchesCatalogCategory(product, name) {
+  if (name === "Nutrition") {
+    return product.record.categoryIds?.includes("nutrients") || ["Nutrients", "Crop Nutrition"].includes(product.category);
+  }
   if (product.categoryNames.includes(name)) return true;
   if (name === "Pesticides") return matchesCategory(product, "Crop Protection");
   if (name === "Organic Inputs") return product.record.mainSection === "organic" || matchesCategory(product, name);
@@ -1872,13 +1876,12 @@ function WishlistPage() {
   );
 }
 function PestPage() {
-  const { products, setModal } = useStore();
+  const { products } = useStore();
   const { crops, pests, careReady } = useCatalogue();
   return (
     <main className="page-container pest-page pest-explorer-page">
       <Breadcrumb items={["Pest Control"]} />
       <PestExplorer crops={crops} records={pests} ready={careReady}
-        onAskExpert={() => setModal("expert")}
         getProducts={(crop, issue) => products.filter(({ record }) =>
           matchesPlacement(record, { section: "pest", crop: crop.slug, pest: issue.slug }))}
         renderProduct={(product) => <ProductCard product={product} vertical />}

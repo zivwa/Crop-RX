@@ -32,6 +32,16 @@ class FirebaseCommerceSecurityTest {
   when(firebase.verifyIdToken("valid-customer",true)).thenReturn(customer);when(firebase.verifyIdToken("valid-admin",true)).thenReturn(admin);
   when(firebase.verifyIdToken("invalid",true)).thenThrow(new IllegalArgumentException("invalid token"));
  }
+ @Test void roleLookupRequiresVerifiedIdentityAndReturnsTheMatchingRole() throws Exception {
+  mvc.perform(get("/api/v1/auth/me")).andExpect(status().isUnauthorized());
+  mvc.perform(get("/api/v1/auth/me").header("Authorization","Bearer invalid")).andExpect(status().isUnauthorized());
+  mvc.perform(get("/api/v1/auth/me").header("Authorization","Bearer valid-customer"))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.id").value("firebase-customer"))
+   .andExpect(jsonPath("$.role").value("CUSTOMER"));
+  mvc.perform(get("/api/v1/auth/me").header("Authorization","Bearer valid-admin"))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.id").value("firebase-admin"))
+   .andExpect(jsonPath("$.role").value("ADMIN"));
+ }
  @Test void verifiedFirebaseIdentityUsesMatchedCommerceContract() throws Exception {
   mvc.perform(get("/api/v1/profile").header("Authorization","Bearer valid-customer")).andExpect(status().isOk()).andExpect(jsonPath("$.id").value("firebase-customer")).andExpect(jsonPath("$.role").value("CUSTOMER"));
   var created=mvc.perform(post("/api/v1/admin/products").header("Authorization","Bearer valid-admin").contentType("application/json").content("{\"sku\":\"TEST-FIREBASE\",\"name\":\"Test Firebase Seed\",\"slug\":\"test-firebase-seed\",\"pricePaise\":19900,\"active\":true,\"categoryIds\":[\"seeds\"],\"imageUrls\":[],\"cropTags\":[],\"nutrientTags\":[],\"pestIds\":[],\"variants\":[{\"sku\":\"TEST-FIREBASE\",\"packSize\":\"1 kg\",\"mrpPaise\":19900,\"pricePaise\":19900,\"stock\":2}]}")).andExpect(status().isOk()).andReturn();
