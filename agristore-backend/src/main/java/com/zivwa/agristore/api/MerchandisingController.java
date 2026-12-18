@@ -318,7 +318,7 @@ public class MerchandisingController {
   boolean bannerImage=objectName.matches("Homepage Banners/banner-[1-4]/[a-f0-9-]{36}[.](png|jpg|webp)");
   if(segments.length==3){
    dealImage |= segments[0].equals("Deals of the Day") && DEAL_FOLDERS.contains(segments[1])
-    && segments[2].matches("[a-f0-9-]{36}[.](gif|png)");
+    && segments[2].matches("[a-f0-9-]{36}[.](gif|png|webp)");
    bannerImage |= segments[0].equals("Homepage Banners") && BANNER_FOLDERS.contains(segments[1])
     && segments[2].matches("[a-f0-9-]{36}[.](png|jpg|webp)");
   }

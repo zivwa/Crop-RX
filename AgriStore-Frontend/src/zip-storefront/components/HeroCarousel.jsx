@@ -48,6 +48,9 @@ const TRANSITION_MS = 650;
 export default function HeroCarousel({ banners }) {
   const managed = featureData.flatMap(([, title, description, action, to], index) => {
     const image = resolveMediaUrl(banners?.[index + 1]?.imageUrl);
+    if (image && banners[index + 1].originalHero && defaultSlides[index]) {
+      return [{ ...defaultSlides[index], image, managed: true }];
+    }
     return image ? [{ image, managed: true, alt: title, lines: [title], description, action, to: to === "/crop-kits" ? "/crop-kit" : to, mobilePosition: "center" }] : [];
   });
   const slides = managed.length ? managed : defaultSlides;

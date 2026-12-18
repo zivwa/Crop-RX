@@ -546,15 +546,15 @@ function ProductSection({ title, items, to }) {
 function OrganicInputsSection() {
   const { products } = useStore();
   const items = productsInCollection(products, "Organic and Natural Farming Kit");
-  if (!items.length) return null;
-  const topics = farmingInputs.filter(topic => items.some(product => product.farmingInput === topic.id));
+  const { settings } = useCatalogue();
+  const topics = settings.organicTopics ?? farmingInputs;
   return (
     <section className="product-section organic-inputs-feature" aria-label="Organic and Natural Farming Kit">
       <SectionTitle to="/category/organic-inputs">Organic and Natural Farming Kit</SectionTitle>
       <div className="organic-input-tiles">
-        {topics.map(({ id, label }) => (
+        {topics.map(({ id, label, imageUrl }) => (
           <Link key={id} to={`/category/organic-inputs?farmingInput=${id}`}>
-            <img src={`/assets/farming-${id}.webp`} alt="" width="744" height="496" loading="lazy" />
+            <img src={imageUrl ? resolveMediaUrl(imageUrl) : `/assets/farming-${id}.webp`} alt="" width="744" height="496" loading="lazy" />
             <span><strong>{label}</strong><ArrowRight size={17} aria-hidden="true" /></span>
           </Link>
         ))}
@@ -988,6 +988,12 @@ function titleFromSlug(slug) {
   return slug.split("-").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 }
 
+function brandMatches(value, selected) {
+  const normalize = text => text.trim().replace(/\s+/g, " ").toLowerCase();
+  const target = normalize(selected);
+  return normalize(value) === target || value.split(",").some(part =>
+    normalize(part) === target || (target === "pi industries" && normalize(part) === "pi"));
+}
 function matchesCatalogCategory(product, name) {
   if (name === "Nutrition") {
     return product.record.categoryIds?.includes("nutrients") || ["Nutrients", "Crop Nutrition"].includes(product.category);
@@ -1045,7 +1051,7 @@ function CatalogPage() {
         (!slug || matchesCatalogCategory(p, category?.name ?? titleFromSlug(slug))) &&
 
         (!selected.length || selected.some((name) => matchesCatalogCategory(p, name))) &&
-        (!brand.length || brand.some(name => name.toLowerCase() === p.brand.toLowerCase())) &&
+        (!brand.length || brand.some(name => brandMatches(p.brand, name))) &&
         (!farmingInput || p.farmingInput === farmingInput.id ||
           p.record.subCategory?.replace("fertilizer", "fertiliser") === farmingInput.id) &&
         p.price <= maxPrice &&
@@ -1255,7 +1261,7 @@ function CatalogPage() {
                     />
                     <span>{b}</span>
                     <small>
-                      ({products.filter((p) => p.brand === b).length})
+                      ({products.filter((p) => brandMatches(p.brand, b)).length})
                     </small>
                   </label>
                 ))}
