@@ -995,13 +995,20 @@ function CropSection({ full = false }) {
       </SectionTitle>
       <div className="crop-window">
       <div ref={track} onScroll={full ? undefined : measure} className={full ? "crop-grid" : "crop-grid crop-track"}>
-        {crops.map((c) => (
-          <Link key={c.id} to={`/crop-kit?crop=${encodeURIComponent(c.slug)}`}>
-            <ResilientImage loading="lazy" src={resolveMediaUrl(c.imageUrl)} alt="" />
-            <strong>{c.name}</strong>
-
-          </Link>
-        ))}
+        {crops.map((crop) => {
+          const query = `?crop=${encodeURIComponent(crop.slug)}`;
+          const kitUrl = `/crop-kit${query}`;
+          const pestUrl = `/pest-control${query}`;
+          const pestOnly = crop.displayIn === "pest-control";
+          return (
+            <div className="shop-crop-card" key={crop.id}>
+              <Link to={pestOnly ? pestUrl : kitUrl}>
+                <ResilientImage loading="lazy" src={resolveMediaUrl(crop.imageUrl)} alt="" />
+                <strong>{crop.name}</strong>
+              </Link>
+            </div>
+          );
+        })}
       </div>
       {!full && !(edges[0] && edges[1]) && <>
         <button className="crop-arrow previous" aria-label="Previous crops" disabled={edges[0]} onClick={()=>slide(-1)}><ChevronLeft size={18}/></button>

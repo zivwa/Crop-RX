@@ -617,6 +617,18 @@
 }
 .zip-storefront .crop-track > a:nth-child(n) {display:block; grid-column:auto; scroll-snap-align:start}
 .zip-storefront .crop-track > a:last-child > img {height:auto; aspect-ratio:1.42}
+.zip-storefront .shop-crop-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #dedfcf;
+  border-radius: 12px;
+  background: #f4f1df;
+  text-align: center;
+  box-shadow: 0 2px 2px #263a1410;
+  scroll-snap-align: start;
+}
+.zip-storefront .shop-crop-card > a { display: block; }
+.zip-storefront .shop-crop-card img { display: block; }
 .zip-storefront .crop-arrow {
   position:absolute; top:50%; transform:translateY(-50%); width:34px; height:34px;
   display:grid; place-items:center; border:1px solid #c8d7c9; background:white;
