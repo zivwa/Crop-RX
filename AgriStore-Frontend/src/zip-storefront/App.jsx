@@ -515,9 +515,10 @@ function productsInCollection(products, title) {
     return matchesCatalogCategory(product, title);
   });
 }
-function ProductSection({ title, items, to }) {
+function ProductSection({ title, items, to, preview = false }) {
   const { categories, products, byId } = useStore();
   items = (items ?? productsInCollection(products, title).map(({ id }) => id)).filter(byId);
+  if (preview) items = items.slice(0, 6);
   if (!items.length) return null;
   let category =
     title === "Deals of the Day"
@@ -561,7 +562,7 @@ function OrganicInputsSection() {
       </div>
       {items.length > 0 && (
         <div className="six-products">
-          {items.map(product => <ProductCard key={product.id} product={product} />)}
+          {items.slice(0, 6).map(product => <ProductCard key={product.id} product={product} />)}
         </div>
       )}
     </section>
@@ -768,6 +769,27 @@ function Footer() {
     </footer>
   );
 }
+const productFeedBanners = {
+  12: {
+    image: "product-nature",
+    to: "/crop-kit",
+    title: "Care for every crop stage",
+    action: "Explore Crop Kits",
+  },
+  30: {
+    image: "fertilizer-hero-hd",
+    to: "/products?collection=Crop%20Nutrition",
+    title: "Crop Nutrition",
+    action: "Browse Crop Nutrition",
+  },
+  48: {
+    image: "croprx-hero",
+    to: "/pest-control",
+    title: "Pest Control for your crops",
+    action: "Explore Pest Control",
+  },
+};
+
 function HomePage() {
   const { settings, ready, loadFailed } = useCatalogue();
   const { categories, products } = useStore();
@@ -792,13 +814,13 @@ function HomePage() {
         </div>
       </section>
       <PestBanner />
-      <ProductSection title="Deals of the Day" />
+      <ProductSection title="Deals of the Day" preview />
       <CropKitBanner />
       <CropSection />
-      <ProductSection title="Seeds" />
+      <ProductSection title="Seeds" preview />
       <BrandSection title="Seeds Brands" placement="seeds" compact />
       <OrganicInputsSection />
-      <ProductSection title="Pesticides" />
+      <ProductSection title="Pesticides" preview />
       <BrandSection title="Pesticides Brands" placement="pesticides" compact />
       {[
         "Fertilizers",
@@ -809,11 +831,11 @@ function HomePage() {
       ].map((t) => (
         <React.Fragment key={t}>
           {t === "Growth Promoters" && <GrowthPromoterBanner />}
-          <ProductSection title={t} />
+          <ProductSection title={t} preview />
         </React.Fragment>
       ))}
       {["Best Selling", "Trending", "Season-wise", "Most Sold"].map(title => (
-        <ProductSection key={title} title={title} />
+        <ProductSection key={title} title={title} preview />
       ))}
       <BrandSection />
       <TrustStrip />
@@ -822,9 +844,23 @@ function HomePage() {
           More Products
         </SectionTitle>
         <div className="six-products">
-          {products.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
+          {products.map((product, index) => {
+            const banner = productFeedBanners[index];
+            return (
+              <React.Fragment key={product.id}>
+                {banner && (
+                  <Link className="product-feed-banner" to={banner.to}>
+                    <img src={asset(banner.image)} alt="" loading="lazy" />
+                    <div className="product-feed-banner-copy">
+                      <h3>{banner.title}</h3>
+                      <span>{banner.action} <ArrowRight size={16} aria-hidden="true" /></span>
+                    </div>
+                  </Link>
+                )}
+                <ProductCard product={product} />
+              </React.Fragment>
+            );
+          })}
         </div>
       </section>
       <AdviceBanners />
