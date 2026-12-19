@@ -549,7 +549,6 @@ export default function Home({
           </section>
           {storeHome && (
             <div>
-              <PromotionCarousel showClips />
               <PestControlBanner />
             </div>
           )}

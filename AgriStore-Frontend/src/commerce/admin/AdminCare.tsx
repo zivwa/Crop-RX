@@ -20,6 +20,7 @@ export default function AdminCare({ kind }: { kind: "crops" | "pests" }) {
   const [imageStatus, setImageStatus] = useState<{ text: string; failed?: boolean } | null>(null);
   const [cropIds, setCropIds] = useState<string[]>([]);
   const [stages, setStages] = useState<CropStage[]>([]);
+  const [displayIn, setDisplayIn] = useState("both");
   function changeStage(id: string, change: Partial<CropStage>) {
     setStages((current) =>
       current.map((stage) =>
@@ -42,6 +43,7 @@ export default function AdminCare({ kind }: { kind: "crops" | "pests" }) {
     setMessage("");
     setImageUrl(record === "new" ? "" : record.imageUrl || "");
     setImageStatus(null);
+    setDisplayIn(record !== "new" && "displayIn" in record ? record.displayIn ?? "both" : "both");
     setCropIds(record !== "new" && "cropIds" in record ? record.cropIds : []);
     setStages(
       record !== "new" && !("cropIds" in record) ? editableStages(record) : [],
@@ -116,6 +118,7 @@ export default function AdminCare({ kind }: { kind: "crops" | "pests" }) {
             cropIds,
           }
         : {
+            displayIn: String(f.get("displayIn") || "both"),
             stages: stages.map((stage) => ({
               ...stage,
               name: stage.name.trim(),
@@ -179,7 +182,7 @@ export default function AdminCare({ kind }: { kind: "crops" | "pests" }) {
           <h1>Manage {kind === "crops" ? "crops" : "pests and diseases"}</h1>
           <p>
             {kind === "crops"
-              ? "Crops and their growing stages appear on Crop Solutions. Crops also appear on Pest Control and in product placement."
+              ? "Choose where each crop appears. Growing stages are used in Complete Crop Kit."
               : "Pests and diseases appear under each linked crop on Pest Control."}
           </p>
         </div>
@@ -217,6 +220,16 @@ export default function AdminCare({ kind }: { kind: "crops" | "pests" }) {
             </button>
           </div>
           <div className="merch-form-grid">
+            {kind === "crops" && (
+              <label>
+                Display in
+                <select name="displayIn" value={displayIn} onChange={(event) => setDisplayIn(event.target.value)}>
+                  <option value="both">Both sections</option>
+                  <option value="crop-kit">Complete Crop Kit</option>
+                  <option value="pest-control">Pest Control</option>
+                </select>
+              </label>
+            )}
             <label>
               Name
               <input
@@ -329,7 +342,7 @@ export default function AdminCare({ kind }: { kind: "crops" | "pests" }) {
               </>
             )}
           </div>
-          {kind === "crops" && (
+          {kind === "crops" && displayIn !== "pest-control" && (
             <fieldset className="merch-repeat">
               <legend>Growing stages</legend>
               <p>

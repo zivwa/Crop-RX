@@ -770,7 +770,6 @@ function Footer() {
 }
 function HomePage() {
   const { settings, ready, loadFailed } = useCatalogue();
-  const slides = Object.entries(settings.dealSlides ?? {}).filter(([, slide]) => slide?.imageUrl);
   const { categories, products } = useStore();
   return (
     <main className="page-container home-page">
@@ -792,20 +791,8 @@ function HomePage() {
           ))}
         </div>
       </section>
-      {slides.length > 0 && (
-        <section className="deal-media" aria-label="Deals of the Day">
-          {slides.map(([slot, slide]) => (
-            <Link key={slot} to="/offers" aria-label={`View deals, slide ${slot}`}>
-              <picture>
-                {slide.posterUrl && <source media="(prefers-reduced-motion: reduce)" srcSet={resolveMediaUrl(slide.posterUrl)} />}
-                <img src={resolveMediaUrl(slide.imageUrl)} alt="" loading="lazy" />
-              </picture>
-            </Link>
-          ))}
-        </section>
-      )}
-      <ProductSection title="Deals of the Day" />
       <PestBanner />
+      <ProductSection title="Deals of the Day" />
       <CropKitBanner />
       <CropSection />
       <ProductSection title="Seeds" />
@@ -870,8 +857,13 @@ function GrowthPromoterBanner() {
     </Link>
   );
 }
+function cropsForSection(crops, section) {
+  return crops.filter(crop => !crop.displayIn || crop.displayIn === "both" || crop.displayIn === section);
+}
+
 function PestBanner() {
-  const { crops } = useCatalogue();
+  const { crops: allCrops } = useCatalogue();
+  const crops = cropsForSection(allCrops, "pest-control");
   return (
     <section className="pest-section">
       <Link
@@ -1464,6 +1456,26 @@ function Quantity({ value, onMinus, onPlus }) {
     </div>
   );
 }
+function ProductFaqChips({ faqs, selected, onSelect }) {
+  if (!faqs.length) return null;
+  return (
+    <div className="full-tab product-faqs">
+      <div className="product-faq-questions" role="group" aria-label="Frequently asked questions">
+        {faqs.map(({ heading }, index) => (
+          <button
+            key={index}
+            type="button"
+            aria-pressed={selected === index}
+            onClick={() => onSelect(index)}
+          >
+            {heading}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function ProductBenefits({ highlights = [] }) {
   const icons = [Leaf, Sprout, Award, ShieldCheck];
   const items = highlights.filter(item => item.heading || item.description).slice(0, 4);
@@ -1494,11 +1506,13 @@ function ProductPage() {
   const { add, setModal, address } = useStore();
   const [qty, setQty] = useState(1);
   const [tab, setTab] = useState("Specifications");
+  const [selectedFaq, setSelectedFaq] = useState(null);
   const navigate = useNavigate();
   useEffect(() => {
     setQty(1);
     setSelectedSku("");
     setTab("Specifications");
+    setSelectedFaq(null);
   }, [id]);
   if (!p) return <main className="page-container"><p>{loadFailed ? "Could not load this product. Please refresh." : catalogueReady ? "Product unavailable." : "Loading product…"}</p></main>;
   const categoryLink = categories.find(c => c.name === p.category || p.record.categoryIds?.includes(c.id))?.to ?? "/products";
@@ -1524,7 +1538,16 @@ function ProductPage() {
       <div className="product-detail-layout">
         <ProductGallery key={p.id} product={p} photos={photos} wishButton={<WishButton id={p.id} />} />
         <div className="product-buy-panel">
-          {p.brand && <div className="brand-verified"><span>{p.brand}</span></div>}
+            <div className="brand-verified product-brand-badges">
+              {p.brand && <span>{p.brand}</span>}
+              <small className="product-verified-badge">
+                <CheckCircle2 size={13} aria-hidden="true" />
+                Verified
+              </small>
+              <small className="product-catalog-detail">
+                {[p.category, p.size].filter(Boolean).join(" · ") || p.name}
+              </small>
+            </div>
           <h1>{p.name} ({p.size})</h1>
           {p.description && <p className="product-intro">{p.description}</p>}
 
@@ -1603,15 +1626,27 @@ function ProductPage() {
             src={asset("product-trust-croprx")}
             alt="Why buy from CropRx? Genuine and branded products and Pan-India delivery."
           />
-          <div className="expert-image product-nature-banner">
+          <Link className="expert-image product-nature-banner" to="/crop-kit">
             <img
               src={asset("product-nature")}
-              alt="Lush green rice fields and trees in soft morning light"
+              alt=""
             />
-          </div>
+            <div className="product-nature-copy">
+              <strong>Care for every crop stage</strong>
+              <span>Explore Crop Kits <ArrowRight size={16} aria-hidden="true" /></span>
+            </div>
+          </Link>
         </aside>
       </div>
       <section className="product-tabs">
+        <ProductFaqChips
+          faqs={p.details?.faqs ?? []}
+          selected={tab === "FAQs" ? selectedFaq : null}
+          onSelect={(index) => {
+            setSelectedFaq(index);
+            setTab("FAQs");
+          }}
+        />
         <div className="tabs" role="tablist">
           {tabs.map((t) => (
             <button
@@ -1658,18 +1693,24 @@ function ProductPage() {
             <div className="specifications">
               {[
                 ["Brand", p.brand], ["Product", p.name], ["Category", p.category],
-                ["Pack Size", p.size], ["Technical content", p.record.technicalContent],
+                ["Technical content", p.record.technicalContent],
                 ["Classification", p.record.classification], ["Toxicity", p.record.toxicity],
                 ...(p.details?.passport ?? []).map(({ heading, description }) => [heading, description]),
-              ].filter(([, value]) => value).map(([label, value], index) => (
+              ].filter(([label, value]) => value && label?.trim().toLowerCase() !== "pack size").map(([label, value], index) => (
                 <div key={index}><strong>{label}</strong><span>{value}</span></div>
               ))}
             </div>
           ) : tab === "FAQs" ? (
-            <div className="full-tab">
-              {(p.details?.faqs ?? []).map(({ heading, description }, index) => (
-                <details key={index}><summary>{heading}</summary><p>{description}</p></details>
-              ))}
+            <div className="full-tab product-faq-list">
+              {p.details?.faqs?.length ? p.details.faqs.map(({ heading, description }, index) => (
+                <details key={index} open={selectedFaq === index}>
+                  <summary onClick={(event) => {
+                    event.preventDefault();
+                    setSelectedFaq(current => current === index ? null : index);
+                  }}>{heading}</summary>
+                  <p>{description}</p>
+                </details>
+              )) : <p>No FAQs yet.</p>}
             </div>
           ) : <div className="reviews-tab"><p>No reviews yet.</p></div>}
         </div>
@@ -1887,7 +1928,7 @@ function PestPage() {
   return (
     <main className="page-container pest-page pest-explorer-page">
       <Breadcrumb items={["Pest Control"]} />
-      <PestExplorer crops={crops} records={pests} ready={careReady}
+      <PestExplorer crops={cropsForSection(crops, "pest-control")} records={pests} ready={careReady}
         getProducts={(crop, issue) => products.filter(({ record }) =>
           matchesPlacement(record, { section: "pest", crop: crop.slug, pest: issue.slug }))}
         renderProduct={(product) => <ProductCard product={product} vertical />}
@@ -1948,7 +1989,7 @@ function CropKitPage() {
       <CropKitExplorer
         records={catalogue.pests}
         onAskExpert={() => setModal("expert")}
-        crops={catalogue.crops.map(managedKitCrop)}
+        crops={cropsForSection(catalogue.crops, "crop-kit").map(managedKitCrop)}
         ready={catalogue.careReady || catalogue.ready}
         getProducts={(crop, stage) => products.filter((product) => {
           if (!matchesPlacement(product.record, { section: "kits", crop: crop.slug })) return false;

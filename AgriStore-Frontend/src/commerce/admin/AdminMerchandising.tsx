@@ -14,7 +14,7 @@ import {
 } from "../../lib/placement";
 import { verifyImage } from "../services/images";
 import { ResilientImage } from "../../components/ResilientImage";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type ClipboardEvent, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { api } from "../services/api";
@@ -1104,19 +1104,59 @@ function SectionProducts({ section }: { section: string }) {
 
 type UseRows = { cells: string[] }[];
 function UseTable({ rows, change }: { rows: UseRows; change: (rows: UseRows) => void }) {
+  const [pasteError, setPasteError] = useState("");
+  const [replacement, setReplacement] = useState<UseRows | null>(null);
   const headings = rows[0]?.cells ?? [];
   const width = headings.length;
-  if (!width) return <button type="button" onClick={() => change([
-    { cells: ["Product", "Formulation", "Recommended dose per litre of water", "Recommended dose per acre"] },
-    { cells: ["", "", "", ""] },
-  ])}>+ Add How to Use table</button>;
+
+  function pasteTable(event: ClipboardEvent<HTMLTextAreaElement>) {
+    event.preventDefault();
+    setPasteError("");
+    setReplacement(null);
+    const html = event.clipboardData.getData("text/html");
+    const table = html ? new DOMParser().parseFromString(html, "text/html").querySelector("table") : null;
+    if (table?.querySelector("table, [rowspan]:not([rowspan='1']), [colspan]:not([colspan='1'])")) {
+      setPasteError("Split merged cells and remove nested tables in Word before pasting.");
+      return;
+    }
+    const cells = table
+      ? Array.from(table.rows, row => Array.from(row.cells, cell => cell.textContent ?? ""))
+      : event.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n").split("\n").map(row => row.split("\t"));
+    const pasted = cells.map(row => ({ cells: row.map(cell => cell.trim()) }))
+      .filter(row => row.cells.some(Boolean));
+    const columns = pasted[0]?.cells.length ?? 0;
+    if (columns < 2 || columns > 12 || pasted.length < 2 || pasted.length > 101 ||
+        pasted[0].cells.some(cell => !cell) ||
+        pasted.some(row => row.cells.length !== columns || row.cells.some(cell => cell.length > 500))) {
+      setPasteError("Copy a rectangular table with 2–12 named columns, 1–100 data rows and up to 500 characters per cell.");
+      return;
+    }
+    if (rows.length) setReplacement(pasted);
+    else change(pasted);
+  }
+
   return <fieldset style={{minWidth: 0, maxWidth: "100%"}}>
     <legend>How to Use table</legend>
+    <label>
+      Paste table from Word
+      <textarea rows={2} value="" onChange={() => {}} onPaste={pasteTable}
+        placeholder="Copy the table with its headings, then paste here." />
+    </label>
+    {pasteError && <p role="alert">{pasteError}</p>}
+    {replacement && <div>
+      <p role="status">Pasted {replacement.length - 1} data rows. Replace the current table?</p>
+      <button type="button" onClick={() => { change(replacement); setReplacement(null); }}>Replace table</button>
+      <button type="button" onClick={() => setReplacement(null)}>Cancel</button>
+    </div>}
+    {!width ? <button type="button" onClick={() => change([
+      { cells: ["Product", "Formulation", "Recommended dose per litre of water", "Recommended dose per acre"] },
+      { cells: ["", "", "", ""] },
+    ])}>+ Add How to Use table</button> : <>
     <p>Edit headings in the first row. Scroll sideways for more columns.</p>
     <div style={{overflowX:"auto"}}>
-      <table style={{width:"100%"}}><tbody>
+      <table style={{width:"100%", borderCollapse:"collapse"}}><tbody>
         {rows.map(({cells}, r) => <tr key={r}>
-          {cells.map((cell,c) => <td key={c} style={{minWidth:170, padding:4}}>
+          {cells.map((cell,c) => <td key={c} style={{minWidth:170, padding:4, border:"1px solid #b9c8ba"}}>
             <textarea rows={2} required={!r} maxLength={500} value={cell}
               aria-label={r ? "Row "+r+", "+headings[c] : "Heading "+(c+1)}
               onChange={e => change(rows.map((row,i) => i===r ? {cells: cells.map((v,j)=>j===c ? e.target.value : v)} : row))}/>
@@ -1128,6 +1168,7 @@ function UseTable({ rows, change }: { rows: UseRows; change: (rows: UseRows) => 
     </div>
     <button type="button" disabled={rows.length>=101} onClick={()=>change([...rows,{cells:Array(width).fill("")}])}>+ Add row</button>
     <button type="button" disabled={width>=12} onClick={()=>change(rows.map(row=>({cells:[...row.cells,""]})))}>+ Add column</button>
-    <button type="button" onClick={()=>change([])}>Remove table</button>
+    <button type="button" onClick={() => { change([]); setReplacement(null); }}>Remove table</button>
+    </>}
   </fieldset>;
 }

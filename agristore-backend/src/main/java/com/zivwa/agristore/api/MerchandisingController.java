@@ -20,7 +20,7 @@ public class MerchandisingController {
  public MerchandisingController(LocalStore store,CatalogService catalog,@Value("${app.media-dir:./data/uploads}") String mediaDir,ObjectProvider<Bucket> cloudBucket){this.store=store;this.catalog=catalog;this.media=Path.of(mediaDir).toAbsolutePath().normalize();this.cloudBucket=cloudBucket;}
  private Bucket bucket(){Bucket bucket=cloudBucket.getIfAvailable();if(bucket==null)throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Firebase Storage is not configured");return bucket;}
  public record CropStage(String id,String name,String imageUrl,int days){}
- public record Crop(String id,String name,String slug,String imageUrl,String description,List<CropStage> stages){}
+ public record Crop(String id,String name,String slug,String imageUrl,String description,List<CropStage> stages,String displayIn){}
  public record Pest(String id,String name,String slug,String imageUrl,String description,String symptoms,List<String> cropIds,String kind){}
  private String slug(String value){if(value==null||!value.matches("[a-z0-9][a-z0-9-]{1,79}"))throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"Use a lowercase URL slug");return value;}
  private void image(String url){if(url!=null&&!url.isBlank()&&!url.startsWith("https://")&&!url.startsWith("/api/v1/media/")&&!url.startsWith("/images/")&&!url.matches("/assets/[a-zA-Z0-9_-]+[.](webp|png|jpg|jpeg)"))throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"Use an uploaded image or HTTPS URL");}
@@ -61,7 +61,11 @@ public class MerchandisingController {
    }
    String description=Objects.toString(value.description(),"").trim();
    store.require(description.length()<=4000,"Crop description is limited to 4000 characters");
-   Crop saved=new Crop(key,value.name().trim(),key,value.imageUrl(),description,stages);
+   String displayIn=value.displayIn();
+   if(displayIn==null && previous!=null) displayIn=store.mapper.convertValue(previous,Crop.class).displayIn();
+   if(displayIn==null) displayIn="both";
+   store.require(Set.of("both","crop-kit","pest-control").contains(displayIn),"Choose a valid crop display section");
+   Crop saved=new Crop(key,value.name().trim(),key,value.imageUrl(),description,stages,displayIn);
    store.map("crops").put(key,saved);store.save();return saved;
   }
  }

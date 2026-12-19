@@ -144,8 +144,9 @@ function Carousel({ slides }) {
         }}
       >
         {trackSlides.map((item, index) => (
-          <div
+          <Link
             className="hero-slide"
+            to={item.to}
             style={{ "--hero-mobile-position": item.mobilePosition }}
             key={`${item.image}-${index}`}
             aria-hidden={index !== position}
@@ -163,11 +164,11 @@ function Carousel({ slides }) {
                 <span>{item.lines[1]}</span>
               </h1>
               <p>{item.description}</p>
-              <Link className="orange-button" to={item.to}>
+              <span className="orange-button">
                 {item.action} <ArrowRight size={17} />
-              </Link>
+              </span>
             </div>
-          </div>
+          </Link>
         ))}
       </div>
       {slides.length > 1 && <>

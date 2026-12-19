@@ -72,7 +72,6 @@ export const adminRoutes = (
         <Route path="crops" element={<AdminCare kind="crops" />} />
         <Route path="pests" element={<AdminCare kind="pests" />} />
         <Route path="offers" element={<AdminOffers />} />
-        <Route path="deal-slides" element={<AdminDealSlides key="deals" />} />
         <Route path="home-banners" element={<AdminDealSlides key="banners" banners />} />
         <Route path="orders" element={<AdminOrders />} />
         <Route path="shipping" element={<AdminOrders />} />

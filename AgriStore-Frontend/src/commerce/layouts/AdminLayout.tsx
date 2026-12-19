@@ -31,7 +31,6 @@ const routes = [
   { to: "/admin/categories", label: "Categories", icon: Tags },
   { to: "/admin/brands", label: "Brands", icon: Tags },
   { to: "/admin/offers", label: "Offers", icon: BadgePercent },
-  { to: "/admin/deal-slides", label: "Deals of the Day", icon: Images },
   { to: "/admin/home-banners", label: "Homepage Banners", icon: Images },
   { to: "/admin/customers", label: "Customers", icon: Users },
   { to: "/admin/orders", label: "Orders", icon: ShoppingBag },

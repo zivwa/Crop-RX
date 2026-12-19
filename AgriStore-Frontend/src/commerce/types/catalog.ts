@@ -59,6 +59,7 @@ export type Crop = {
   imageUrl: string;
   description: string;
   stages?: CropStage[] | null;
+  displayIn?: "both" | "crop-kit" | "pest-control" | null;
 };
 export type Pest = {
   id: string;
